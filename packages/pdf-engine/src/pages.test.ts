@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { deletePages, extractPages, insertPdf, mergePdfs, movePage, pageCount } from "./pages";
+import { deletePages, extractPages, insertBlankPage, insertPdf, mergePdfs, movePage, pageCount, reorderPages, rotatePages, splitPages } from "./pages";
 
 async function fixture() {
   const doc = await PDFDocument.create();
@@ -24,6 +24,29 @@ describe("PDF page operations", () => {
     const result = await movePage(input, 2, 0);
     expect(await dimensions(result)).toEqual([[360, 180], [120, 240], [240, 120]]);
     expect(await pageCount(result)).toBe(3);
+  });
+
+  it("rotates selected pages without changing their media dimensions", async () => {
+    const input = await fixture();
+    const result = await rotatePages(input, [1], 90);
+    const document = await PDFDocument.load(result);
+    expect(document.getPage(1).getRotation().angle).toBe(90);
+    expect(await dimensions(result)).toEqual([[120, 240], [240, 120], [360, 180]]);
+  });
+
+  it("reorders all pages using a zero-based permutation", async () => {
+    const input = await fixture();
+    const result = await reorderPages(input, [2, 0, 1]);
+    expect(await dimensions(result)).toEqual([[360, 180], [120, 240], [240, 120]]);
+  });
+
+  it("inserts a blank page and splits the document into one-page PDFs", async () => {
+    const input = await fixture();
+    const withBlank = await insertBlankPage(input, 1);
+    expect(await pageCount(withBlank)).toBe(4);
+    const split = await splitPages(withBlank);
+    expect(split).toHaveLength(4);
+    for (const page of split) expect(await pageCount(page)).toBe(1);
   });
 
   it("deletes selected pages and leaves at least one page", async () => {
