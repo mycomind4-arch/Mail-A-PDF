@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";\nimport { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
+import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
 
 export const Route = createFileRoute("/workspace")({
   head: () => ({ meta: [
@@ -118,7 +118,7 @@ function PdfWorkspace() {
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1.05);
   const [busy, setBusy] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(false);\n  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [notice, setNotice] = useState<{error?:boolean;text:string}|null>(null);
   const [text, setText] = useState("");
   const [textOpen, setTextOpen] = useState(false);
@@ -375,7 +375,7 @@ function PdfWorkspace() {
       <div className="tool-group">
         <button className="square" onClick={()=>setZoom(z=>Math.max(.55,z-.15))} disabled={!bytes}><ZoomOut size={15}/></button><small>{Math.round(zoom*100)}%</small>
         <button className="square" onClick={()=>setZoom(z=>Math.min(2.1,z+.15))} disabled={!bytes}><ZoomIn size={15}/></button>
-        <button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy}><ArrowDownToLine size={14}/> Download PDF</button>
+        <button className="tool" onClick={()=>setAdvancedOpen(v=>!v)} disabled={!bytes||busy}><Highlighter size={14}/>{advancedOpen?"Close annotator":"Annotate PDF"}</button><button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy}><ArrowDownToLine size={14}/> Download PDF</button>
       </div>
     </nav>
     {notice&&<div className={`pdf-alert ${notice.error?"is-error":"is-ok"}`}>{notice.error?<AlertCircle size={14}/>:<Check size={14}/>} {notice.text}<button onClick={()=>setNotice(null)}>×</button></div>}
@@ -408,7 +408,7 @@ function PdfWorkspace() {
       </aside>
       <section className="pdf-stage">
         {!bytes?<div className="pdf-empty"><div><FilePlus2 size={30}/></div><h1>Your document workspace</h1><p>Open a PDF to view it, rearrange pages, combine files, extract text, and prepare a final document.</p><button onClick={()=>openInput.current?.click()}><Upload size={15}/> Choose a PDF</button><small>PDF files up to 100 MB · Processed in your browser</small></div>
-        :<div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
+        : advancedOpen ? <AdvancedPdfEditor bytes={bytes} name={name} onSave={(next)=>{setBytes(next);setDirty(true);setNotice({text:"Annotations saved into the PDF. Download the document to keep the changes."});}}/> : <div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
         {textOpen&&<div className="pdf-extracted"><div><span><b>Extracted text</b><small>Text available on the selected page</small></span><span><button onClick={()=>void navigator.clipboard.writeText(text).then(()=>setNotice({text:"Text copied to clipboard."}))}><Copy size={13}/> Copy</button><button onClick={()=>setTextOpen(false)}>×</button></span></div><textarea readOnly value={text}/></div>}
       </section>
     </main>
