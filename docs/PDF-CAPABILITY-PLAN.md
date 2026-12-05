@@ -26,7 +26,8 @@ Mail-a-PDF should be a dependable document workspace, not a thin upload form. Ke
 | PDF annotation editor (highlight, free text, ink, stamp/image) | Implemented; browser verification pending | PDF.js native annotation editor through reusable engine adapter |
 | Search across all pages | Planned | PDF.js find controller |
 | Multi-select page operations | Planned | PDF.js thumbnails + page operation layer |
-| Annotation undo/redo | Implemented; browser verification pending | PDF.js annotation editor history |\n| Page-operation undo/redo | Planned | Immutable byte snapshots or operation history |
+| Annotation undo/redo | Implemented; browser verification pending | PDF.js annotation editor history |
+| Page-operation undo/redo | Planned | Immutable byte snapshots or operation history |
 | Metadata editing | Planned | pdf-lib |
 | Compression/optimization | Planned | Evaluate safe browser/server engines |
 | Password-protected PDFs | Planned | Explicit password flow and tested crypto engine |
@@ -37,9 +38,9 @@ Mail-a-PDF should be a dependable document workspace, not a thin upload form. Ke
 
 ## Engine choices
 
-### PDF.js — viewing and extraction
+### PDF.js — viewing, extraction and annotation editing
 
-Use Mozilla PDF.js for rendering and text extraction. It is the viewing engine, not the document mutation engine. Keep its worker bundled with the application and test it in the production build.
+Use Mozilla PDF.js for rendering, text extraction, and its maintained native annotation editor. The reusable engine exposes this through an optional viewer adapter; product-specific React UI remains outside the package. Keep its worker bundled with the application and test it in a real browser. Annotation saving uses PDF.js document serialization, not a visual-only overlay.
 
 ### pdf-lib — document operations
 
