@@ -48,3 +48,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## Mozilla PDF.js
 
 The project depends on [Mozilla PDF.js](https://github.com/mozilla/pdf.js) for browser rendering, text extraction, and its native annotation editor. PDF.js is distributed under the Apache License 2.0. The license text is shipped with the `pdfjs-dist` dependency and is available at https://github.com/mozilla/pdf.js/blob/master/LICENSE.
+## Tesseract.js
+
+The project depends on [Tesseract.js](https://github.com/naptha/tesseract.js) for optional browser-based OCR. Tesseract.js and its core runtime are distributed under the Apache License 2.0. The license text is available at https://github.com/naptha/tesseract.js/blob/master/LICENSE.
