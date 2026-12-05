@@ -1,32 +1,50 @@
 # @mailapdf/pdf-engine
 
-Framework-independent, browser-first PDF document operations extracted from Mail-a-PDF.
+A reusable, browser-first PDF engine. Mail-a-PDF is its first consumer; the package is deliberately independent of Mail-a-PDF product workflows and UI.
 
-## Current scope
+## Current public API
 
-- Page count and validation
-- Delete and rotate pages
-- Move one page or a group of pages
-- Insert blank pages and pages from another PDF
-- Extract selected pages
-- Reorder pages
-- Split a document into one-page PDFs
-- Preserve supported AcroForm fields and document outlines when inserting/extracting pages
+- Page operations: count, delete, rotate, move, reorder, insert blank pages, insert another PDF, extract pages, split pages.
+- Native PDF.js viewer adapter: render a document and expose annotation tools, undo/redo, and serialization.
 
-All page indexes are zero-based. Operations accept Uint8Array and return new Uint8Array values; caller-owned input bytes are not intentionally mutated.
-
-## Usage
+## Annotation viewer
 
 ```ts
-import { movePage, extractPages, mergePdfs } from "@mailapdf/pdf-engine";
+import { mountPdfViewer } from "@mailapdf/pdf-engine";
+
+const controller = await mountPdfViewer({
+  container,
+  viewerElement,
+  bytes: pdfBytes,
+  onChange: () => markDocumentDirty(),
+});
+controller.setTool("highlight"); // select | highlight | text | ink | stamp
+const updatedPdf = await controller.save();
+await controller.destroy();
 ```
 
-The initial package currently exports page operations. Other capabilities will be moved into the same stable public package as they are extracted and tested.
+The adapter uses Mozilla PDF.js's viewer and native annotation editor. The consuming application owns its toolbar, dialogs, layout, and save destination. PDF.js viewer CSS is imported by the adapter. The application must provide a scrollable container and a child element with the `pdfViewer` class.
 
-## Development
+## Page-operation usage
 
-The package is currently consumed from the Mail-a-PDF monorepo as a local file dependency. It is not published to npm yet. Build and test it through the host repository's CI.
+```ts
+import { movePage, extractPages, insertPdf } from "@mailapdf/pdf-engine";
+
+const reordered = await movePage(pdfBytes, 4, 0);
+const page = await extractPages(pdfBytes, [0]);
+const combined = await insertPdf(pdfBytes, anotherPdfBytes);
+```
+
+All page indexes are zero-based. Operations accept Uint8Array and return new Uint8Array values. Keep the original until exported output has been checked.
+
+## Package boundary
+
+The package must not import React, TanStack Router, app routes, app CSS, mailing providers, account/billing code, or product-specific business logic. OCR, forms, image conversion, search, metadata, and further capabilities will be added behind this same public API as they are extracted and tested.
+
+## Development and distribution
+
+The package is currently consumed from this repository as a local file dependency. It is not published to npm yet. The public API and browser adapter should be tested from an independent example consumer before publishing a versioned release.
 
 ## License and provenance
 
-The page-operation implementation is adapted from [GreatOSS/pdf-fable](https://github.com/GreatOSS/pdf-fable), distributed under the MIT License. See the preserved source header and the repository's THIRD-PARTY-NOTICES.md.
+The page-operation implementation is adapted from [GreatOSS/pdf-fable](https://github.com/GreatOSS/pdf-fable), under MIT. The viewer adapter uses the PDF.js public viewer API; PDF.js is Apache-2.0. See the repository's THIRD-PARTY-NOTICES.md.
