@@ -1,10 +1,9 @@
-import * as pdfjs from "pdfjs-dist";
-
 export type OcrOptions = { workerSrc: string; assetsBaseUrl?: string; language?: string; scale?: number; workerPath?: string; corePath?: string; langPath?: string };
 
 /** Rasterize one PDF page and recognize its text locally with Tesseract.js. */
 export async function ocrPageText(bytes: Uint8Array, pageIndex: number, options: OcrOptions): Promise<string> {
   if (typeof document === "undefined") throw new Error("OCR requires a browser canvas.");
+  const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = options.workerSrc;
   const assets = options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\/$/, "")}/` : undefined;
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), cMapUrl: assets ? `${assets}cmaps/` : undefined, standardFontDataUrl: assets ? `${assets}standard_fonts/` : undefined, wasmUrl: assets ? `${assets}wasm/` : undefined, iccUrl: assets ? `${assets}iccs/` : undefined });
