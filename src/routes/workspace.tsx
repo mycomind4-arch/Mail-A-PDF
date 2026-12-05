@@ -259,7 +259,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
-      const [extracted] = await extractPdfPages(bytes, [page - 1]);
+      const extracted = await extractPdfPages(bytes, [page - 1]);
       savePdf(extracted, `${name.replace(/\.pdf$/i, "")}-page-${page}.pdf`);
       setNotice({ text: `Downloaded page ${page} separately.` });
     } catch (e) {
