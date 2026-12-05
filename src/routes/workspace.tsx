@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { deletePages as deletePdfPages, extractPages as extractPdfPages, insertPdf as insertPdfPages, movePage as movePdfPage } from "../lib/pdf-page-operations";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
 
 export const Route = createFileRoute("/workspace")({
@@ -125,7 +126,8 @@ function PdfWorkspace() {
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const canvas = useRef<HTMLCanvasElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
-  const mergeInput = useRef<HTMLInputElement>(null);\n  const imageInput = useRef<HTMLInputElement>(null);
+  const mergeInput = useRef<HTMLInputElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
 
   const openPdf = useCallback(async (file: File) => {
     setBusy(true); setNotice(null);
@@ -181,20 +183,37 @@ function PdfWorkspace() {
     catch{setNotice({error:true,text:"Could not rotate this page."});}finally{setBusy(false);}
   }
   async function removePage() {
-    if(!bytes)return;if(pages<=1){setNotice({error:true,text:"A PDF must contain at least one page."});return;}
-    setBusy(true);try{const {PDFDocument}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);doc.removePage(page-1);await apply(await doc.save(),"Page removed.",Math.min(page,pages-1));}
-    catch{setNotice({error:true,text:"Could not remove this page."});}finally{setBusy(false);}
+    if (!bytes) return;
+    if (pages <= 1) { setNotice({ error: true, text: "A PDF must contain at least one page." }); return; }
+    setBusy(true);
+    try {
+      const next = await deletePdfPages(bytes, [page - 1]);
+      await apply(next, "Page removed.", Math.min(page, pages - 1));
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not remove this page." });
+    } finally { setBusy(false); }
   }
-  async function movePage(direction:-1|1) {
-    if(!bytes)return;const from=page-1,to=from+direction;if(to<0||to>=pages)return;setBusy(true);
-    try{const {PDFDocument}=await import("pdf-lib");const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),order=Array.from({length:pages},(_,i)=>i);[order[from],order[to]]=[order[to],order[from]];const copies=await out.copyPages(src,order);copies.forEach(p=>out.addPage(p));await apply(await out.save(),"Page order updated.",to+1);}
-    catch{setNotice({error:true,text:"Could not reorder pages."});}finally{setBusy(false);}
+  async function movePage(direction: -1 | 1) {
+    void movePageTo(page - 1, page - 1 + direction);
   }
-  async function merge(files:FileList|null) {
-    if(!files?.length)return;setBusy(true);
-    try{const {PDFDocument}=await import("pdf-lib");const out=bytes?await PDFDocument.load(bytes):await PDFDocument.create();for(const file of Array.from(files)){const src=await PDFDocument.load(await file.arrayBuffer());const copies=await out.copyPages(src,src.getPageIndices());copies.forEach(p=>out.addPage(p));}await apply(await out.save(),`Merged ${files.length} PDF file(s).`,1);setName("merged-document.pdf");}
-    catch(e){setNotice({error:true,text:e instanceof Error?e.message:"Could not merge those PDFs."});}
-    finally{setBusy(false);if(mergeInput.current)mergeInput.current.value="";}
+  async function merge(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      const { PDFDocument } = await import("pdf-lib");
+      let output = bytes ?? await (await PDFDocument.create()).save();
+      for (const file of Array.from(files)) {
+        const incoming = new Uint8Array(await file.arrayBuffer());
+        output = await insertPdfPages(output, incoming);
+      }
+      await apply(output, `Merged ${files.length} PDF file(s). Page order and supported form/bookmark structures retained where possible.`, 1);
+      setName("merged-document.pdf");
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not merge those PDFs." });
+    } finally {
+      setBusy(false);
+      if (mergeInput.current) mergeInput.current.value = "";
+    }
   }
 
   async function imagesToPdf(files: FileList | null) {
@@ -226,27 +245,26 @@ function PdfWorkspace() {
   }
 
   async function movePageTo(from: number, to: number) {
-    if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages) return;
+    if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages || from === to) return;
     setBusy(true);
     try {
-      const { PDFDocument } = await import("pdf-lib");
-      const source = await PDFDocument.load(bytes);
-      const output = await PDFDocument.create();
-      const order = Array.from({ length: pages }, (_, index) => index);
-      const [moved] = order.splice(from, 1);
-      order.splice(to, 0, moved);
-      const copied = await output.copyPages(source, order);
-      copied.forEach((page) => output.addPage(page));
-      await apply(await output.save(), "Page order updated.", to + 1);
-    } catch {
-      setNotice({ error: true, text: "Could not reorder these pages." });
+      const next = await movePdfPage(bytes, from, to);
+      await apply(next, "Page order updated.", to + 1);
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not reorder these pages." });
     } finally { setBusy(false); }
   }
 
   async function splitPage() {
-    if(!bytes)return;setBusy(true);
-    try{const {PDFDocument}=await import("pdf-lib");const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),[p]=await out.copyPages(src,[page-1]);out.addPage(p);savePdf(await out.save(),`${name.replace(/\.pdf$/i,"")}-page-${page}.pdf`);setNotice({text:`Downloaded page ${page} separately.`});}
-    catch{setNotice({error:true,text:"Could not extract this page."});}finally{setBusy(false);}
+    if (!bytes) return;
+    setBusy(true);
+    try {
+      const [extracted] = await extractPdfPages(bytes, [page - 1]);
+      savePdf(extracted, `${name.replace(/\.pdf$/i, "")}-page-${page}.pdf`);
+      setNotice({ text: `Downloaded page ${page} separately.` });
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not extract this page." });
+    } finally { setBusy(false); }
   }
   async function extractText() {
     if(!bytes)return;setBusy(true);
@@ -323,9 +341,11 @@ function PdfWorkspace() {
     <nav className="pdf-toolbar">
       <div className="tool-group">
         <button className="tool primary" onClick={()=>openInput.current?.click()}><Upload size={14}/> Open PDF</button>
-        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy}><Files size={14}/> Merge PDFs</button>\n        <button className="tool" onClick={()=>imageInput.current?.click()} disabled={busy}><ImagePlus size={14}/> Images to PDF</button>
+        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy}><Files size={14}/> Merge PDFs</button>
+        <button className="tool" onClick={()=>imageInput.current?.click()} disabled={busy}><ImagePlus size={14}/> Images to PDF</button>
         <input ref={openInput} hidden type="file" accept=".pdf,application/pdf" onChange={e=>{const f=e.target.files?.[0];if(f)void openPdf(f);e.currentTarget.value="";}}/>
-        <input ref={mergeInput} hidden multiple type="file" accept=".pdf,application/pdf" onChange={e=>void merge(e.target.files)}/>\n        <input ref={imageInput} hidden multiple type="file" accept="image/png,image/jpeg" onChange={e=>void imagesToPdf(e.target.files)}/>
+        <input ref={mergeInput} hidden multiple type="file" accept=".pdf,application/pdf" onChange={e=>void merge(e.target.files)}/>
+        <input ref={imageInput} hidden multiple type="file" accept="image/png,image/jpeg" onChange={e=>void imagesToPdf(e.target.files)}/>
       </div>
       <div className="tool-group page-controls">
         <button className="square" onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={!bytes||page<=1}><ChevronLeft size={17}/></button>
@@ -349,7 +369,8 @@ function PdfWorkspace() {
         <button onClick={()=>void splitPage()} disabled={!bytes||busy}><Scissors size={15}/> Extract this page</button>
         <button className="remove" onClick={()=>void removePage()} disabled={!bytes||pages<=1||busy}><Trash2 size={15}/> Delete this page</button>
         <div className="tool-title content-title">TEXT & CONTENT</div>
-        <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract selectable text</button>\n        <button onClick={()=>void runOcr()} disabled={!bytes||busy}><FileText size={15}/> OCR scanned page</button>
+        <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract selectable text</button>
+        <button onClick={()=>void runOcr()} disabled={!bytes||busy}><FileText size={15}/> OCR scanned page</button>
         {formFields.length > 0 && <div className="pdf-form-editor">
           <div className="tool-title content-title">FILLABLE PDF FIELDS</div>
           <p className="pdf-form-help">Detected {formFields.length} field(s). Changes are applied to the PDF when you choose Apply fields.</p>
