@@ -18,7 +18,8 @@
     "react-dom": "^19.2.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "@mailapdf/pdf-engine": "file:packages/pdf-engine"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.1",
