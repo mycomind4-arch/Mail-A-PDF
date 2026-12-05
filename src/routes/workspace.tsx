@@ -19,7 +19,7 @@ function savePdf(bytes: Uint8Array, name: string) {
 }
 
 
-type FormFieldInfo = { name: string; kind: "text" | "checkbox" | "dropdown" | "unsupported"; value: string; options: string[] };
+type FormFieldInfo = { name: string; kind: "text" | "checkbox" | "dropdown" | "radio" | "unsupported"; value: string; options: string[] };
 
 async function inspectFormFields(data: Uint8Array): Promise<FormFieldInfo[]> {
   const { PDFDocument } = await import("pdf-lib");
@@ -30,7 +30,8 @@ async function inspectFormFields(data: Uint8Array): Promise<FormFieldInfo[]> {
     const kind = field.constructor.name;
     if (kind === "PDFTextField") return { name, kind: "text" as const, value: (field as any).getText() ?? "", options: [] };
     if (kind === "PDFCheckBox") return { name, kind: "checkbox" as const, value: (field as any).isChecked() ? "true" : "false", options: [] };
-    if (kind === "PDFDropdown") return { name, kind: "dropdown" as const, value: ((field as any).getSelected?.() ?? [])[0] ?? "", options: (field as any).getOptions() ?? [] };
+    if (kind === "PDFDropdown" || kind === "PDFOptionList") return { name, kind: "dropdown" as const, value: ((field as any).getSelected?.() ?? [])[0] ?? "", options: (field as any).getOptions() ?? [] };
+    if (kind === "PDFRadioGroup") return { name, kind: "radio" as const, value: (field as any).getSelected?.() ?? "", options: (field as any).getOptions() ?? [] };
     return { name, kind: "unsupported" as const, value: "", options: [] };
   });
 }
@@ -170,12 +171,20 @@ function PdfWorkspace() {
     return ()=>{cancelled=true;renderTask?.cancel();};
   },[bytes,page,zoom]);
 
-  async function apply(next: Uint8Array, message: string, nextPage=page) {
+  async function apply(next: Uint8Array, message: string, nextPage = page) {
     const { PDFDocument } = await import("pdf-lib");
-    const doc=await PDFDocument.load(next,{updateMetadata:false});
-    const count=doc.getPageCount();
-    setBytes(next);setPages(count);setPage(Math.max(1,Math.min(nextPage,count)));setDirty(true);
-    setText("");setTextOpen(false);setNotice({text:message});
+    const doc = await PDFDocument.load(next, { updateMetadata: false });
+    const count = doc.getPageCount();
+    const detected = await inspectFormFields(next);
+    setFormFields(detected);
+    setFormValues(Object.fromEntries(detected.filter((field) => field.kind !== "unsupported").map((field) => [field.name, field.value])));
+    setBytes(next);
+    setPages(count);
+    setPage(Math.max(1, Math.min(nextPage, count)));
+    setDirty(true);
+    setText("");
+    setTextOpen(false);
+    setNotice({ text: message });
   }
   async function rotate(direction:90|-90) {
     if(!bytes)return;setBusy(true);
@@ -287,7 +296,11 @@ function PdfWorkspace() {
         const value = formValues[field.name] ?? "";
         if (field.kind === "text") form.getTextField(field.name).setText(value);
         else if (field.kind === "checkbox") value === "true" ? form.getCheckBox(field.name).check() : form.getCheckBox(field.name).uncheck();
-        else if (field.kind === "dropdown" && value) form.getDropdown(field.name).select(value);
+        else if (field.kind === "dropdown" && value) {
+          const target = form.getField(field.name) as any;
+          target.select(value);
+        }
+        else if (field.kind === "radio" && value) form.getRadioGroup(field.name).select(value);
       }
       await apply(await doc.save(), "Form values applied to the PDF.");
     } catch (e) {
@@ -382,7 +395,7 @@ function PdfWorkspace() {
             <span>{field.name}{field.kind === "unsupported" && <em> · unsupported</em>}</span>
             {field.kind === "text" && <input value={formValues[field.name] ?? ""} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.value}))}/>}
             {field.kind === "checkbox" && <input type="checkbox" checked={(formValues[field.name] ?? "false") === "true"} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.checked?"true":"false"}))}/>}
-            {field.kind === "dropdown" && <select value={formValues[field.name] ?? ""} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.value}))}><option value="">Select…</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select>}
+            {(field.kind === "dropdown" || field.kind === "radio") && <select value={formValues[field.name] ?? ""} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.value}))}><option value="">Select…</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select>}
             {field.kind === "unsupported" && <small>Not editable in this workspace yet</small>}
           </label>)}
           <button className="pdf-form-apply" onClick={()=>void applyFormValues()} disabled={busy}>Apply fields</button>
