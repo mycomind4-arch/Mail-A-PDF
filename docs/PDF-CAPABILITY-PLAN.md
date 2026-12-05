@@ -23,10 +23,10 @@ Mail-a-PDF should be a dependable document workspace, not a thin upload form. Ke
 | Export modified PDF | Implemented | pdf-lib |
 | Radio groups, XFA and advanced forms | Planned | Dedicated implementation and fixtures |
 | Flatten form fields | Planned | pdf-lib, with appearance verification |
-| PDF annotation editor (highlight, free text, ink, stamp, image) | Planned | PDF.js annotation editor |
+| PDF annotation editor (highlight, free text, ink, stamp/image) | Implemented; browser verification pending | PDF.js native annotation editor through reusable engine adapter |
 | Search across all pages | Planned | PDF.js find controller |
 | Multi-select page operations | Planned | PDF.js thumbnails + page operation layer |
-| Undo/redo | Planned | Immutable byte snapshots or operation history |
+| Annotation undo/redo | Implemented; browser verification pending | PDF.js annotation editor history |\n| Page-operation undo/redo | Planned | Immutable byte snapshots or operation history |
 | Metadata editing | Planned | pdf-lib |
 | Compression/optimization | Planned | Evaluate safe browser/server engines |
 | Password-protected PDFs | Planned | Explicit password flow and tested crypto engine |
