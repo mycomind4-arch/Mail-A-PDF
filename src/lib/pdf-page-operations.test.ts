@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { deletePages, extractPages, insertPdf, movePage, pageCount } from "./pdf-page-operations";
+import { deletePages, extractPages, insertPdf, movePage, pageCount } from "@mailapdf/pdf-engine";
 
 async function fixture() {
   const doc = await PDFDocument.create();
