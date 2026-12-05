@@ -29,7 +29,7 @@ The first priority is making document preparation genuinely useful before connec
 - Searchable OCR text layers written back into the PDF.
 - Metadata editor, compression, password unlock, secure redaction, digital-signature validation, PDF/A, and accessibility remediation.
 
-See [PDF capability plan](docs/PDF-CAPABILITY-PLAN.md) for the roadmap, engine choices, test requirements, and known limitations.
+See [PDF capability plan](docs/PDF-CAPABILITY-PLAN.md) for the roadmap, engine choices, test requirements, and known limitations. See [reusable PDF engine architecture](docs/REUSABLE-PDF-ENGINE.md) for the package API and reuse strategy.
 
 ## Architecture
 
