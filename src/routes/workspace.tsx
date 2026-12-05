@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
-import { deletePages, extractPageText, extractPages, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, movePage, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
+import { deletePages, extractPageText, extractPages, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, movePage as movePdfPage, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
@@ -244,7 +244,7 @@ function PdfWorkspace() {
     if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages || from === to) return;
     setBusy(true);
     try {
-      const next = await movePage(bytes, from, to);
+      const next = await movePdfPage(bytes, from, to);
       await apply(next, "Page order updated.", to + 1);
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not reorder these pages." });
