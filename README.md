@@ -13,7 +13,10 @@ The first priority is making document preparation genuinely useful before connec
 - Merge multiple PDFs into one document.
 - Rotate, remove, and reorder individual pages.
 - Extract a selected page as its own PDF.
-- Extract selectable text from a page.\n- Run on-demand OCR on scanned pages and review recognized text.\n- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.\n- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.
+- Extract selectable text from a page.
+- Run on-demand OCR on scanned pages and review recognized text.
+- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.
+- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.
 - Export the modified PDF.
 
 ### Planned PDF capabilities
