@@ -1,6 +1,6 @@
 import * as pdfjs from "pdfjs-dist";
 
-export type OcrOptions = { workerSrc: string; assetsBaseUrl?: string; language?: string; scale?: number };
+export type OcrOptions = { workerSrc: string; assetsBaseUrl?: string; language?: string; scale?: number; workerPath?: string; corePath?: string; langPath?: string };
 
 /** Rasterize one PDF page and recognize its text locally with Tesseract.js. */
 export async function ocrPageText(bytes: Uint8Array, pageIndex: number, options: OcrOptions): Promise<string> {
@@ -21,7 +21,7 @@ export async function ocrPageText(bytes: Uint8Array, pageIndex: number, options:
     if (!context) throw new Error("Could not prepare the page image for OCR.");
     await page.render({ canvas, viewport }).promise;
     const tesseract = await import("tesseract.js");
-    worker = await tesseract.createWorker(options.language ?? "eng");
+    worker = await tesseract.createWorker(options.language ?? "eng", undefined, { workerPath: options.workerPath, corePath: options.corePath, langPath: options.langPath });
     const result = await worker.recognize(canvas);
     return result.data.text.trim();
   } finally {
