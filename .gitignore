@@ -9,3 +9,5 @@ dist
 *.log
 
 packages/pdf-engine/dist/
+
+public/pdfjs/
