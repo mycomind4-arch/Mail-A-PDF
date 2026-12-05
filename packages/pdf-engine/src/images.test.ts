@@ -9,6 +9,6 @@ describe("reusable image-to-PDF conversion", () => {
 
   it("enforces the configured aggregate byte limit", async () => {
     await expect(imagesToPdf([{ name: "large.png", type: "image/png", bytes: new Uint8Array([1, 2, 3]) }], { maxTotalBytes: 2 }))
-      .rejects.toThrow("exceed the 0 MB limit.");
+      .rejects.toThrow("exceed the configured size limit.");
   });
 });
