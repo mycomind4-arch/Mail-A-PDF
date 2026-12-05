@@ -35,10 +35,10 @@ See [PDF capability plan](docs/PDF-CAPABILITY-PLAN.md) for the roadmap, engine c
 
 - TanStack Start / TanStack Router
 - React + TypeScript
-- PDF.js for rendering, thumbnails, text extraction, OCR rasterization, and the native annotation editor
-- pdf-lib for document modification and image-to-PDF generation
-- Tesseract.js for optional, on-demand OCR
-- Reusable engine package at `packages/pdf-engine`, with a framework-independent core and an optional PDF.js viewer adapter
+- Reusable engine package at `packages/pdf-engine` for page operations, forms, image conversion, text extraction, OCR, and export
+- PDF.js for rendering, thumbnails, text extraction, OCR rasterization, full-document search, and the native annotation editor
+- pdf-lib for structural document changes and image-to-PDF generation inside the engine
+- Tesseract.js for optional, on-demand OCR inside the engine
 - Browser-local processing by default
 
 Selected page-operation code is adapted from [GreatOSS/pdf-fable (Leafline)](https://github.com/GreatOSS/pdf-fable), under its MIT license. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
