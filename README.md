@@ -17,7 +17,7 @@ The first priority is making document preparation genuinely useful before connec
 - Convert multiple PNG/JPEG images into a multi-page PDF.
 - Extract selectable text from a page.
 - Run on-demand OCR on scanned pages and review recognized text.
-- Detect and fill standard AcroForm text fields, checkboxes, dropdowns, and radio groups.
+- Detect and fill standard AcroForm text fields, checkboxes, dropdowns, and radio groups.\n- Annotate PDFs with PDF.js native text highlights, free text, freehand ink, and image stamps; undo/redo and serialize annotations into the PDF.
 - Export the modified PDF.
 
 ### Not yet implemented
@@ -34,9 +34,9 @@ See [PDF capability plan](docs/PDF-CAPABILITY-PLAN.md) for the roadmap, engine c
 
 - TanStack Start / TanStack Router
 - React + TypeScript
-- PDF.js for rendering, thumbnails, text extraction, and OCR page rasterization
+- PDF.js for rendering, thumbnails, text extraction, OCR rasterization, and the native annotation editor
 - pdf-lib for document modification and image-to-PDF generation
-- Tesseract.js for optional, on-demand OCR
+- Tesseract.js for optional, on-demand OCR\n- Reusable engine package at `packages/pdf-engine`, with a framework-independent core and an optional PDF.js viewer adapter
 - Browser-local processing by default
 
 Selected page-operation code is adapted from [GreatOSS/pdf-fable (Leafline)](https://github.com/GreatOSS/pdf-fable), under its MIT license. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
