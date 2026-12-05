@@ -13,7 +13,7 @@ The first priority is making document preparation genuinely useful before connec
 - Merge multiple PDFs into one document.
 - Rotate, remove, and reorder individual pages.
 - Extract a selected page as its own PDF.
-- Extract selectable text from a page.\n- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.
+- Extract selectable text from a page.\n- Run on-demand OCR on scanned pages and review recognized text.\n- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.\n- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.
 - Export the modified PDF.
 
 ### Planned PDF capabilities
@@ -51,7 +51,7 @@ npm run typecheck
 - This is not yet a secure document vault or persistent cloud storage service.
 - Do not claim a file is encrypted at rest or stored securely unless that capability is implemented and verified.
 - PDF active content, attachments, signatures, encryption, malformed files, and embedded objects require explicit handling before server-side processing or mailing.
-- A PDF that contains scanned page images needs OCR; an empty text extraction result does not mean the page is blank.
+- Scanned pages can be OCRed on demand; OCR output is text for review and is not yet embedded as a searchable text layer. An empty selectable-text extraction result does not mean the page is blank.
 - Editing existing page text in-place, redaction, digital-signature validation, and PDF/A conformance are not yet implemented.
 
 ## Physical mailing
