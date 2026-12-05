@@ -1,13 +1,14 @@
 import * as pdfjs from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
 import { PDFViewer, EventBus, PDFLinkService, PDFFindController, LinkTarget } from "pdfjs-dist/web/pdf_viewer.mjs";
-import "pdfjs-dist/web/pdf_viewer.css";
+
 
 export type PdfAnnotationTool = "select" | "highlight" | "text" | "ink" | "stamp";
 export interface PdfViewerMountOptions {
   container: HTMLDivElement;
   viewerElement: HTMLDivElement;
   bytes: Uint8Array;
+  workerSrc: string;
   onChange?: () => void;
   onError?: (error: Error) => void;
 }
@@ -30,7 +31,7 @@ const TOOL_MODE: Record<PdfAnnotationTool, number> = {
 
 /** Mount Mozilla PDF.js's native viewer and annotation editor without coupling it to a UI framework. */
 export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<PdfViewerController> {
-  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  pdfjs.GlobalWorkerOptions.workerSrc = options.workerSrc;
   const eventBus = new EventBus();
   const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
   const findController = new PDFFindController({ eventBus, linkService });
