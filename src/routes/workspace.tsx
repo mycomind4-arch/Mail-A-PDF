@@ -44,7 +44,8 @@ function PdfWorkspace() {
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<{error?:boolean;text:string}|null>(null);
   const [text, setText] = useState("");
-  const [textOpen, setTextOpen] = useState(false);\n  const [formFields, setFormFields] = useState<FormFieldInfo[]>([]);\n  const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [textOpen, setTextOpen] = useState(false);
+  const [formFields, setFormFields] = useState<FormFieldInfo[]>([]);\n  const [formValues, setFormValues] = useState<Record<string, string>>({});
   const canvas = useRef<HTMLCanvasElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
   const mergeInput = useRef<HTMLInputElement>(null);
