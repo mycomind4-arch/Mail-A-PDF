@@ -1,6 +1,6 @@
 /**
- * Public entry point for the reusable PDF engine.
- * Keep app frameworks, UI and product-specific workflows out of this package.
+ * Public entry point for the reusable PDF document-operation core.
+ * Browser viewer functionality is an optional subpath: @mailapdf/pdf-engine/viewer.
  */
 export {
   pageCount,
@@ -14,4 +14,3 @@ export {
   reorderPages,
   splitPages,
 } from "./pages";
-\nexport { mountPdfViewer, type PdfAnnotationTool, type PdfViewerController, type PdfViewerMountOptions } from "./viewer";\n
