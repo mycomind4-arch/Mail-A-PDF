@@ -51,6 +51,7 @@ npm run dev
 ## Verification
 
 ```bash
+npm run test
 npm run build
 npm run typecheck
 ```
