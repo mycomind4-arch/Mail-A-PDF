@@ -1,0 +1,43 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, Highlighter, LoaderCircle, PenLine, Redo2, Save, Type, Undo2 } from "lucide-react";
+import { mountPdfViewer, type PdfAnnotationTool, type PdfViewerController } from "@mailapdf/pdf-engine";
+import "./AdvancedPdfEditor.css";
+type Props = { bytes: Uint8Array; name: string; onSave: (bytes: Uint8Array) => void };
+const tools: { id: PdfAnnotationTool; label: string; icon: typeof Highlighter }[] = [
+ {id:"select",label:"Select",icon:Check},{id:"highlight",label:"Highlight",icon:Highlighter},
+ {id:"text",label:"Add text",icon:Type},{id:"ink",label:"Draw",icon:PenLine},{id:"stamp",label:"Add image",icon:Save},
+];
+export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
+ const container=useRef<HTMLDivElement>(null), viewer=useRef<HTMLDivElement>(null);
+ const controller=useRef<PdfViewerController|null>(null);
+ const [activeTool,setActiveTool]=useState<PdfAnnotationTool>("select");
+ const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[changed,setChanged]=useState(false),[error,setError]=useState("");
+ useEffect(()=>{
+  let cancelled=false; setLoading(true); setError("");
+  void (async()=>{
+   if(!container.current||!viewer.current)return;
+   try{
+    const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,onChange:()=>setChanged(true),onError:e=>setError(e.message)});
+    if(cancelled){await mounted.destroy();return;}
+    controller.current=mounted;mounted.setTool(activeTool);setLoading(false);
+   }catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Could not open advanced editor.");setLoading(false);}}
+  })();
+  return()=>{cancelled=true;const current=controller.current;controller.current=null;if(current)void current.destroy();};
+ },[bytes]);
+ async function saveAnnotations(){
+  if(!controller.current||saving)return;setSaving(true);setError("");
+  try{const output=await controller.current.save();onSave(output);setChanged(false);}
+  catch(e){setError(e instanceof Error?e.message:"Could not save annotations.");}
+  finally{setSaving(false);}
+ }
+ return <section className="advanced-pdf-editor">
+  <div className="advanced-pdf-toolbar">
+   <div className="advanced-pdf-tools">{tools.map(({id,label,icon:Icon})=><button key={id} type="button" className={activeTool===id?"active":""} onClick={()=>{setActiveTool(id);controller.current?.setTool(id);}} title={label}><Icon size={15}/><span>{label}</span></button>)}</div>
+   <div className="advanced-pdf-actions"><button type="button" onClick={()=>controller.current?.undo()} disabled={!changed} title="Undo"><Undo2 size={15}/></button><button type="button" onClick={()=>controller.current?.redo()} disabled={!changed} title="Redo"><Redo2 size={15}/></button><button type="button" className="save" onClick={()=>void saveAnnotations()} disabled={loading||saving||!changed}><Save size={14}/>{saving?"Saving…":"Save annotations"}</button></div>
+  </div>
+  {loading&&<div className="advanced-pdf-loading"><LoaderCircle size={18}/> Loading full PDF editor…</div>}
+  {error&&<div className="advanced-pdf-error">{error}</div>}
+  <div className="advanced-pdf-viewer-container" ref={container} tabIndex={0}><div className="pdfViewer" ref={viewer}/></div>
+  <div className="advanced-pdf-footer"><span>{name}</span><span>{changed?"Unsaved annotation changes":"Changes are embedded in the PDF when you save annotations"}</span></div>
+ </section>;
+}
