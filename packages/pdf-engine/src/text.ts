@@ -1,9 +1,10 @@
 import * as pdfjs from "pdfjs-dist";
 
 /** Extract selectable text from a single page. Page indexes are zero-based. */
-export async function extractPageText(bytes: Uint8Array, pageIndex: number, workerSrc: string): Promise<string> {
-  pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
-  const task = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+export async function extractPageText(bytes: Uint8Array, pageIndex: number, options: { workerSrc: string; assetsBaseUrl?: string }): Promise<string> {
+  pdfjs.GlobalWorkerOptions.workerSrc = options.workerSrc;
+  const assets = options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\\/$/, "")}/` : undefined;
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), cMapUrl: assets ? `${assets}cmaps/` : undefined, standardFontDataUrl: assets ? `${assets}standard_fonts/` : undefined, wasmUrl: assets ? `${assets}wasm/` : undefined, iccUrl: assets ? `${assets}iccs/` : undefined });
   try {
     const document = await task.promise;
     if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= document.numPages) throw new RangeError("Page index is outside this PDF.");
