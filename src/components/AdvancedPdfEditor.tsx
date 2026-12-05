@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Highlighter, ImagePlus, LoaderCircle, PenLine, Redo2, Save, Type, Undo2 } from "lucide-react";
 import { mountPdfViewer, type PdfAnnotationTool, type PdfViewerController } from "@mailapdf/pdf-engine/viewer";
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import "pdfjs-dist/web/pdf_viewer.css";
 import "./AdvancedPdfEditor.css";
 type Props = { bytes: Uint8Array; name: string; onSave: (bytes: Uint8Array) => void };
 const tools: { id: PdfAnnotationTool; label: string; icon: typeof Highlighter }[] = [
@@ -17,7 +19,7 @@ export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
   void (async()=>{
    if(!container.current||!viewer.current)return;
    try{
-    const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,onChange:()=>setChanged(true),onError:e=>setError(e.message)});
+    const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,workerSrc:workerUrl,onChange:()=>setChanged(true),onError:e=>setError(e.message)});
     if(cancelled){await mounted.destroy();return;}
     controller.current=mounted;mounted.setTool(activeTool);setLoading(false);
    }catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Could not open advanced editor.");setLoading(false);}}
