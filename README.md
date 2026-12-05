@@ -24,7 +24,7 @@ The first priority is making document preparation genuinely useful before connec
 
 - Search across all pages, undo/redo, multi-select page operations.
 - PDF annotation editor for highlights, free text, drawing, and stamps.
-- Radio-button and XFA form support.
+- XFA form support.
 - Searchable OCR text layers written back into the PDF.
 - Metadata editor, compression, password unlock, secure redaction, digital-signature validation, PDF/A, and accessibility remediation.
 
