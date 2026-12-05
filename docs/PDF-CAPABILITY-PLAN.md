@@ -19,7 +19,7 @@ Mail-a-PDF should be a dependable document workspace, not a thin upload form. Ke
 | Convert PNG/JPEG images to PDF | Implemented | pdf-lib |
 | Extract selectable text | Implemented | PDF.js |
 | OCR scanned page for text review | Implemented | PDF.js + Tesseract.js |
-| Fill standard AcroForm text, checkbox, dropdown fields | Basic support | pdf-lib |
+| Fill standard AcroForm text, checkbox, dropdown, radio fields | Basic support | pdf-lib |
 | Export modified PDF | Implemented | pdf-lib |
 | Radio groups, XFA and advanced forms | Planned | Dedicated implementation and fixtures |
 | Flatten form fields | Planned | pdf-lib, with appearance verification |
