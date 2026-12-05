@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { deletePages, extractPages, insertPdf, movePage, pageCount } from "./pages";
+import { deletePages, extractPages, insertPdf, mergePdfs, movePage, pageCount } from "./pages";
 
 async function fixture() {
   const doc = await PDFDocument.create();
@@ -38,6 +38,18 @@ describe("PDF page operations", () => {
     const result = await extractPages(input, [2]);
     expect(await dimensions(result)).toEqual([[360, 180]]);
     expect(await pageCount(result)).toBe(1);
+  });
+
+  it("merges a list of PDFs in the supplied order", async () => {
+    const first = await fixture();
+    const secondDoc = await PDFDocument.create();
+    secondDoc.addPage([480, 240]);
+    const second = new Uint8Array(await secondDoc.save());
+    const thirdDoc = await PDFDocument.create();
+    thirdDoc.addPage([600, 300]);
+    const third = new Uint8Array(await thirdDoc.save());
+    const result = await mergePdfs([first, second, third]);
+    expect(await dimensions(result)).toEqual([[120, 240], [240, 120], [360, 180], [480, 240], [600, 300]]);
   });
 
   it("inserts pages from another PDF after existing pages", async () => {
