@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
-import { extractPageText, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
+import { deletePages, extractPageText, extractPages, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, movePage, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
@@ -191,7 +191,6 @@ function PdfWorkspace() {
     if (pages <= 1) { setNotice({ error: true, text: "A PDF must contain at least one page." }); return; }
     setBusy(true);
     try {
-      const { deletePages } = await import("@mailapdf/pdf-engine");
       const next = await deletePages(bytes, [page - 1]);
       await apply(next, "Page removed.", Math.min(page, pages - 1));
     } catch (e) {
@@ -245,7 +244,6 @@ function PdfWorkspace() {
     if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages || from === to) return;
     setBusy(true);
     try {
-      const { movePage } = await import("@mailapdf/pdf-engine");
       const next = await movePage(bytes, from, to);
       await apply(next, "Page order updated.", to + 1);
     } catch (e) {
@@ -257,7 +255,6 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
-      const { extractPages } = await import("@mailapdf/pdf-engine");
       const extracted = await extractPages(bytes, [page - 1]);
       savePdf(extracted, `${name.replace(/\.pdf$/i, "")}-page-${page}.pdf`);
       setNotice({ text: `Downloaded page ${page} separately.` });
