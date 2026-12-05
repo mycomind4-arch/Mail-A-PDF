@@ -220,9 +220,13 @@ function PdfWorkspace() {
     if (!files?.length) return;
     setBusy(true);
     try {
+      const imageFiles = Array.from(files);
+      const totalBytes = imageFiles.reduce((total, file) => total + file.size, 0);
+      if (totalBytes > 100 * 1024 * 1024) throw new Error("The selected images exceed the 100 MB workspace limit.");
       const { PDFDocument } = await import("pdf-lib");
       const doc = await PDFDocument.create();
-      for (const file of Array.from(files)) {
+      doc.setTitle("Images converted by Mail-a-PDF");
+      for (const file of imageFiles) {
         if (file.type !== "image/png" && file.type !== "image/jpeg") throw new Error(`Unsupported image: ${file.name}. Choose PNG or JPEG files.`);
         const data = new Uint8Array(await file.arrayBuffer());
         const image = file.type === "image/png" ? await doc.embedPng(data) : await doc.embedJpg(data);
@@ -235,7 +239,7 @@ function PdfWorkspace() {
       const output = await doc.save();
       setBytes(output); setName("images-converted.pdf"); setPages(doc.getPageCount()); setPage(1);
       setFormFields([]); setFormValues({}); setDirty(true); setText(""); setTextOpen(false);
-      setNotice({ text: `Converted ${files.length} image(s) into a PDF. Download to save the new document.` });
+      setNotice({ text: `Converted ${imageFiles.length} image(s) into a PDF. Download to save the new document.` });
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not convert these images." });
     } finally {
