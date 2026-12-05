@@ -48,7 +48,7 @@ const text = await extractPageText(pdfBytes, 0, pdfWorkerUrl);
 const recognized = await ocrPageText(pdfBytes, 0, { workerSrc: pdfWorkerUrl, language: "eng" });
 ```
 
-Form filling, image conversion, text extraction and OCR accept byte arrays and return data without depending on the Mail-a-PDF React UI. OCR requires a browser canvas and a configured PDF.js worker URL.
+Form filling, image conversion, text extraction and OCR accept byte arrays and return data without depending on the Mail-a-PDF React UI. OCR requires a browser canvas and a configured PDF.js worker URL. `OcrOptions` can also point Tesseract worker, core, and language data paths at self-hosted assets for offline use.
 
 ## Page-operation usage
 
