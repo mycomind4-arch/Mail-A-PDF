@@ -5,7 +5,7 @@ A reusable, browser-first PDF engine. Mail-a-PDF is its first consumer; the pack
 ## Current public API
 
 - Page operations: count, delete, rotate, move, reorder, insert blank pages, insert another PDF, extract pages, split pages.
-- Native PDF.js viewer adapter: render a document and expose annotation tools, undo/redo, and serialization.
+- Native PDF.js viewer adapter: render a document and expose annotation tools, undo/redo, text search, and serialization.\n- AcroForm inspection and filling for standard text, checkbox, dropdown, and radio fields.\n- PNG/JPEG to multi-page PDF conversion.\n- Selectable text extraction and on-demand local OCR.
 
 ## Annotation viewer
 
@@ -40,7 +40,7 @@ All page indexes are zero-based. Operations accept Uint8Array and return new Uin
 
 ## Package boundary
 
-The package must not import React, TanStack Router, app routes, app CSS, mailing providers, account/billing code, or product-specific business logic. OCR, forms, image conversion, search, metadata, and further capabilities will be added behind this same public API as they are extracted and tested.
+The package must not import React, TanStack Router, app routes, app CSS, mailing providers, account/billing code, or product-specific business logic. Metadata editing, compression, password handling, redaction, digital signatures, PDF/A and accessibility tooling remain future work and must use specialized implementations with dedicated tests.
 
 ## Development and distribution
 
