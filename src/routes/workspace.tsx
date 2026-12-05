@@ -150,6 +150,41 @@ function PdfWorkspace() {
     } finally { setBusy(false); }
   }
 
+
+  async function runOcr() {
+    if (!bytes) return;
+    setBusy(true); setNotice({ text: "Preparing page image for OCR…" });
+    let worker: { recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> } | undefined;
+    let loadingTask: { promise: Promise<any>; destroy: () => Promise<void> } | undefined;
+    try {
+      const pdfjs = await import("pdfjs-dist");
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+      const doc = await loadingTask.promise;
+      const pdfPage = await doc.getPage(page);
+      const viewport = pdfPage.getViewport({ scale: 2 });
+      const image = document.createElement("canvas");
+      image.width = Math.ceil(viewport.width);
+      image.height = Math.ceil(viewport.height);
+      const context = image.getContext("2d");
+      if (!context) throw new Error("Could not prepare this page for OCR.");
+      await pdfPage.render({ canvas: image, canvasContext: context, viewport }).promise;
+      const tesseract = await import("tesseract.js");
+      worker = await tesseract.createWorker("eng");
+      setNotice({ text: "Reading text from page image…" });
+      const result = await worker.recognize(image);
+      setText(result.data.text.trim() || "OCR did not detect readable text on this page.");
+      setTextOpen(true);
+      setNotice({ text: "OCR finished. Review the recognized text for errors before using it." });
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "OCR could not process this page." });
+    } finally {
+      if (worker) await worker.terminate();
+      if (loadingTask) await loadingTask.destroy();
+      setBusy(false);
+    }
+  }
+
   async function exportPdf() {
     if(!bytes)return;setBusy(true);
     try{const {PDFDocument}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);savePdf(await doc.save(),name.toLowerCase().endsWith(".pdf")?name:`${name}.pdf`);setNotice({text:"Edited PDF downloaded. Keep your original until you verify the export."});}
@@ -191,7 +226,7 @@ function PdfWorkspace() {
         <button onClick={()=>void splitPage()} disabled={!bytes||busy}><Scissors size={15}/> Extract this page</button>
         <button className="remove" onClick={()=>void removePage()} disabled={!bytes||pages<=1||busy}><Trash2 size={15}/> Delete this page</button>
         <div className="tool-title content-title">TEXT & CONTENT</div>
-        <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract page text</button>
+        <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract selectable text</button>\n        <button onClick={()=>void runOcr()} disabled={!bytes||busy}><FileText size={15}/> OCR scanned page</button>
         {formFields.length > 0 && <div className="pdf-form-editor">
           <div className="tool-title content-title">FILLABLE PDF FIELDS</div>
           <p className="pdf-form-help">Detected {formFields.length} field(s). Changes are applied to the PDF when you choose Apply fields.</p>
