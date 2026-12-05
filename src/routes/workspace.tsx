@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";\nimport { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
+import { createFileRoute } from "@tanstack/react-router";
+import { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
