@@ -13,6 +13,7 @@ export function AdvancedPdfEditor({bytes,name,onSave,onDirtyChange}:Props) {
  const container=useRef<HTMLDivElement>(null), viewer=useRef<HTMLDivElement>(null);
  const controller=useRef<PdfViewerController|null>(null);
  const [activeTool,setActiveTool]=useState<PdfAnnotationTool>("select");
+ const activeToolRef=useRef<PdfAnnotationTool>("select");
  const [query,setQuery]=useState("");
  const [searchCount,setSearchCount]=useState<{current:number;total:number}|null>(null);
  const [pageCount,setPageCount]=useState(0);
@@ -24,7 +25,7 @@ export function AdvancedPdfEditor({bytes,name,onSave,onDirtyChange}:Props) {
    try{
     const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,workerSrc:workerUrl,onChange:()=>{setChanged(true);onDirtyChange(true)},onError:e=>setError(e.message),onSearchResults:setSearchCount});
     if(cancelled){await mounted.destroy();return;}
-    controller.current=mounted;setPageCount(mounted.pageCount);mounted.setTool(activeTool);setLoading(false);
+    controller.current=mounted;setPageCount(mounted.pageCount);mounted.setTool(activeToolRef.current);setLoading(false);
    }catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Could not open advanced editor.");setLoading(false);}}
   })();
   return()=>{cancelled=true;const current=controller.current;controller.current=null;if(current)void current.destroy();};
@@ -37,7 +38,7 @@ export function AdvancedPdfEditor({bytes,name,onSave,onDirtyChange}:Props) {
  }
  return <section className="advanced-pdf-editor">
   <div className="advanced-pdf-toolbar">
-   <div className="advanced-pdf-tools">{tools.map(({id,label,icon:Icon})=><button key={id} type="button" className={activeTool===id?"active":""} onClick={()=>{setActiveTool(id);controller.current?.setTool(id);}} title={label}><Icon size={15}/><span>{label}</span></button>)}</div>
+   <div className="advanced-pdf-tools">{tools.map(({id,label,icon:Icon})=><button key={id} type="button" className={activeTool===id?"active":""} onClick={()=>{activeToolRef.current=id;setActiveTool(id);controller.current?.setTool(id);}} title={label}><Icon size={15}/><span>{label}</span></button>)}</div>
    <div className="advanced-pdf-search"><input aria-label="Search PDF text" placeholder="Find in document" value={query} onChange={e=>{setQuery(e.target.value);if(!e.target.value)setSearchCount(null);}} onKeyDown={e=>{if(e.key==="Enter")controller.current?.find(query);}}/><button type="button" onClick={()=>controller.current?.find(query)} disabled={!query.trim()} title="Find"><Search size={14}/></button><button type="button" onClick={()=>controller.current?.findNext(true)} disabled={!query.trim()} title="Previous match"><ChevronLeft size={14}/></button><button type="button" onClick={()=>controller.current?.findNext(false)} disabled={!query.trim()} title="Next match"><ChevronRight size={14}/></button><small>{searchCount?`${searchCount.current} / ${searchCount.total}`:""}</small></div>
    <div className="advanced-pdf-actions"><button type="button" onClick={()=>controller.current?.undo()} disabled={!changed} title="Undo"><Undo2 size={15}/></button><button type="button" onClick={()=>controller.current?.redo()} disabled={!changed} title="Redo"><Redo2 size={15}/></button><button type="button" className="save" onClick={()=>void saveAnnotations()} disabled={loading||saving||!changed}><Save size={14}/>{saving?"Saving…":"Save annotations"}</button></div>
   </div>
