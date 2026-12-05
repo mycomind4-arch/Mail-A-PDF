@@ -61,7 +61,7 @@ function PdfThumbnailStrip({ bytes, pages, currentPage, onGoTo, onMove }: Thumbn
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-        const loading = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+        const loading = pdfjs.getDocument({ data: new Uint8Array(bytes), cMapUrl: "/pdfjs/cmaps/", standardFontDataUrl: "/pdfjs/standard_fonts/", wasmUrl: "/pdfjs/wasm/", iccUrl: "/pdfjs/iccs/" });
         doc = await loading.promise;
         if (cancelled) { await loading.destroy(); return; }
         strip.current?.querySelectorAll<HTMLElement>("[data-page-index]").forEach((el) => observer.observe(el));
@@ -148,7 +148,7 @@ function PdfWorkspace() {
     void (async()=>{
       try {
         const pdfjs=await import("pdfjs-dist"); pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;
-        const task=pdfjs.getDocument({data:new Uint8Array(bytes)});
+        const task=pdfjs.getDocument({data:new Uint8Array(bytes),cMapUrl:"/pdfjs/cmaps/",standardFontDataUrl:"/pdfjs/standard_fonts/",wasmUrl:"/pdfjs/wasm/",iccUrl:"/pdfjs/iccs/"} );
         const doc=await task.promise;
         if(cancelled){await task.destroy();return;}
         const p=await doc.getPage(page), viewport=p.getViewport({scale:zoom});
@@ -269,7 +269,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
-      const result = await extractPageText(bytes, page - 1, workerUrl);
+      const result = await extractPageText(bytes, page - 1, { workerSrc: workerUrl, assetsBaseUrl: "/pdfjs/" });
       setText(result || "No selectable text found. This page may be a scan and require OCR.");
       setTextOpen(true);
     } catch (e) {
@@ -292,7 +292,7 @@ function PdfWorkspace() {
     setBusy(true);
     setNotice({ text: "Preparing page image for OCR…" });
     try {
-      const result = await ocrPageText(bytes, page - 1, { workerSrc: workerUrl, language: "eng", scale: 2 });
+      const result = await ocrPageText(bytes, page - 1, { workerSrc: workerUrl, assetsBaseUrl: "/pdfjs/", language: "eng", scale: 2 });
       setText(result || "OCR did not detect readable text on this page.");
       setTextOpen(true);
       setNotice({ text: "OCR finished. Review the recognized text for errors before using it." });
