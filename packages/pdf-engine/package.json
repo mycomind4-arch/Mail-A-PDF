@@ -7,7 +7,8 @@
   "description": "Framework-independent browser-first PDF document operations.",
   "exports": {
     ".": "./src/index.ts",
-    "./pages": "./src/pages.ts"
+    "./pages": "./src/pages.ts",
+    "./viewer": "./src/viewer.ts"
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",
