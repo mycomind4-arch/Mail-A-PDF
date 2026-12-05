@@ -1,4 +1,4 @@
-# PDF capability plan
+ Basic text, checkbox, and dropdown fields implemented; radio groups and other field types remain unsupportedn
 
 ## Product standard
 
