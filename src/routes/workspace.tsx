@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
+import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
 
 export const Route = createFileRoute("/workspace")({
   head: () => ({ meta: [
@@ -34,6 +34,82 @@ async function inspectFormFields(data: Uint8Array): Promise<FormFieldInfo[]> {
   });
 }
 
+
+type ThumbnailProps = { bytes: Uint8Array | null; pages: number; currentPage: number; onGoTo: (page: number) => void; onMove: (from: number, to: number) => void };
+
+function PdfThumbnailStrip({ bytes, pages, currentPage, onGoTo, onMove }: ThumbnailProps) {
+  const strip = useRef<HTMLDivElement>(null);
+  const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
+  useEffect(() => {
+    if (!bytes || !strip.current || !pages) return;
+    let cancelled = false;
+    let doc: any;
+    const tasks = new Map<number, { cancel: () => void }>();
+    const rendered = new Set<number>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const index = Number((entry.target as HTMLElement).dataset.pageIndex);
+        if (rendered.has(index) || cancelled || !doc) continue;
+        rendered.add(index);
+        void (async () => {
+          try {
+            const pdfPage = await doc.getPage(index + 1);
+            if (cancelled) return;
+            const base = pdfPage.getViewport({ scale: 1 });
+            const viewport = pdfPage.getViewport({ scale: 116 / base.width });
+            const canvas = canvases.current[index];
+            if (!canvas) return;
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const task = pdfPage.render({ canvas, viewport });
+            tasks.set(index, task);
+            await task.promise;
+            tasks.delete(index);
+          } catch {
+            rendered.delete(index);
+          }
+        })();
+      }
+    }, { root: strip.current, rootMargin: "160px" });
+    void (async () => {
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        const loading = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+        doc = await loading.promise;
+        if (cancelled) { await loading.destroy(); return; }
+        strip.current?.querySelectorAll<HTMLElement>("[data-page-index]").forEach((el) => observer.observe(el));
+      } catch { /* The main page viewer reports document errors. */ }
+    })();
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      for (const task of tasks.values()) task.cancel();
+      void doc?.destroy();
+    };
+  }, [bytes, pages]);
+  const dragFrom = useRef<number | null>(null);
+  return <div className="pdf-filmstrip" ref={strip} aria-label="PDF page thumbnails">
+    {Array.from({ length: pages }, (_, index) => <button
+      type="button"
+      className={`pdf-thumb ${currentPage === index + 1 ? "current" : ""}`}
+      key={index}
+      data-page-index={index}
+      draggable
+      aria-label={`Go to page ${index + 1}. Drag to reorder.`}
+      onClick={() => onGoTo(index + 1)}
+      onDragStart={(event) => { dragFrom.current = index; event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(index)); }}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => { event.preventDefault(); const from = dragFrom.current; if (from !== null && from !== index) onMove(from, index); dragFrom.current = null; }}
+      onDragEnd={() => { dragFrom.current = null; }}
+    >
+      <canvas ref={(el) => { canvases.current[index] = el; }} />
+      <span>{index + 1}</span>
+    </button>)}
+  </div>;
+}
+
 function PdfWorkspace() {
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [name, setName] = useState("Untitled document.pdf");
@@ -49,7 +125,7 @@ function PdfWorkspace() {
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const canvas = useRef<HTMLCanvasElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
-  const mergeInput = useRef<HTMLInputElement>(null);
+  const mergeInput = useRef<HTMLInputElement>(null);\n  const imageInput = useRef<HTMLInputElement>(null);
 
   const openPdf = useCallback(async (file: File) => {
     setBusy(true); setNotice(null);
@@ -120,6 +196,53 @@ function PdfWorkspace() {
     catch(e){setNotice({error:true,text:e instanceof Error?e.message:"Could not merge those PDFs."});}
     finally{setBusy(false);if(mergeInput.current)mergeInput.current.value="";}
   }
+
+  async function imagesToPdf(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      const { PDFDocument } = await import("pdf-lib");
+      const doc = await PDFDocument.create();
+      for (const file of Array.from(files)) {
+        if (file.type !== "image/png" && file.type !== "image/jpeg") throw new Error(`Unsupported image: ${file.name}. Choose PNG or JPEG files.`);
+        const data = new Uint8Array(await file.arrayBuffer());
+        const image = file.type === "image/png" ? await doc.embedPng(data) : await doc.embedJpg(data);
+        const scale = Math.min(1, 1440 / Math.max(image.width, image.height));
+        const width = Math.max(1, image.width * scale);
+        const height = Math.max(1, image.height * scale);
+        const page = doc.addPage([width, height]);
+        page.drawImage(image, { x: 0, y: 0, width, height });
+      }
+      const output = await doc.save();
+      setBytes(output); setName("images-converted.pdf"); setPages(doc.getPageCount()); setPage(1);
+      setFormFields([]); setFormValues({}); setDirty(true); setText(""); setTextOpen(false);
+      setNotice({ text: `Converted ${files.length} image(s) into a PDF. Download to save the new document.` });
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not convert these images." });
+    } finally {
+      setBusy(false);
+      if (imageInput.current) imageInput.current.value = "";
+    }
+  }
+
+  async function movePageTo(from: number, to: number) {
+    if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages) return;
+    setBusy(true);
+    try {
+      const { PDFDocument } = await import("pdf-lib");
+      const source = await PDFDocument.load(bytes);
+      const output = await PDFDocument.create();
+      const order = Array.from({ length: pages }, (_, index) => index);
+      const [moved] = order.splice(from, 1);
+      order.splice(to, 0, moved);
+      const copied = await output.copyPages(source, order);
+      copied.forEach((page) => output.addPage(page));
+      await apply(await output.save(), "Page order updated.", to + 1);
+    } catch {
+      setNotice({ error: true, text: "Could not reorder these pages." });
+    } finally { setBusy(false); }
+  }
+
   async function splitPage() {
     if(!bytes)return;setBusy(true);
     try{const {PDFDocument}=await import("pdf-lib");const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),[p]=await out.copyPages(src,[page-1]);out.addPage(p);savePdf(await out.save(),`${name.replace(/\.pdf$/i,"")}-page-${page}.pdf`);setNotice({text:`Downloaded page ${page} separately.`});}
@@ -200,9 +323,9 @@ function PdfWorkspace() {
     <nav className="pdf-toolbar">
       <div className="tool-group">
         <button className="tool primary" onClick={()=>openInput.current?.click()}><Upload size={14}/> Open PDF</button>
-        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy}><Files size={14}/> Merge PDFs</button>
+        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy}><Files size={14}/> Merge PDFs</button>\n        <button className="tool" onClick={()=>imageInput.current?.click()} disabled={busy}><ImagePlus size={14}/> Images to PDF</button>
         <input ref={openInput} hidden type="file" accept=".pdf,application/pdf" onChange={e=>{const f=e.target.files?.[0];if(f)void openPdf(f);e.currentTarget.value="";}}/>
-        <input ref={mergeInput} hidden multiple type="file" accept=".pdf,application/pdf" onChange={e=>void merge(e.target.files)}/>
+        <input ref={mergeInput} hidden multiple type="file" accept=".pdf,application/pdf" onChange={e=>void merge(e.target.files)}/>\n        <input ref={imageInput} hidden multiple type="file" accept="image/png,image/jpeg" onChange={e=>void imagesToPdf(e.target.files)}/>
       </div>
       <div className="tool-group page-controls">
         <button className="square" onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={!bytes||page<=1}><ChevronLeft size={17}/></button>
