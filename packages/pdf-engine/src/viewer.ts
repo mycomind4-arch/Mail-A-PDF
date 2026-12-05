@@ -11,12 +11,15 @@ export interface PdfViewerMountOptions {
   workerSrc: string;
   onChange?: () => void;
   onError?: (error: Error) => void;
+  onSearchResults?: (count: { current: number; total: number }) => void;
 }
 export interface PdfViewerController {
   readonly pageCount: number;
   setTool(tool: PdfAnnotationTool): void;
   undo(): void;
   redo(): void;
+  find(query: string, options?: { caseSensitive?: boolean; entireWord?: boolean; highlightAll?: boolean }): void;
+  findNext(backward?: boolean): void;
   save(): Promise<Uint8Array>;
   destroy(): Promise<void>;
 }
@@ -51,6 +54,7 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
   let uiManager: any = null;
   let selectedTool: PdfAnnotationTool = "select";
   let pendingStampPicker = false;
+  let currentQuery = "";
   let destroyed = false;
 
   function createStampPicker() {
