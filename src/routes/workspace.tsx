@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { deletePages as deletePdfPages, extractPages as extractPdfPages, insertPdf as insertPdfPages, movePage as movePdfPage } from "../lib/pdf-page-operations";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
 
 export const Route = createFileRoute("/workspace")({
@@ -196,7 +195,8 @@ function PdfWorkspace() {
     if (pages <= 1) { setNotice({ error: true, text: "A PDF must contain at least one page." }); return; }
     setBusy(true);
     try {
-      const next = await deletePdfPages(bytes, [page - 1]);
+      const { deletePages } = await import("../lib/pdf-page-operations");
+      const next = await deletePages(bytes, [page - 1]);
       await apply(next, "Page removed.", Math.min(page, pages - 1));
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not remove this page." });
@@ -213,7 +213,8 @@ function PdfWorkspace() {
       let output = bytes ?? await (await PDFDocument.create()).save();
       for (const file of Array.from(files)) {
         const incoming = new Uint8Array(await file.arrayBuffer());
-        output = await insertPdfPages(output, incoming);
+        const { insertPdf } = await import("../lib/pdf-page-operations");
+        output = await insertPdf(output, incoming);
       }
       await apply(output, `Merged ${files.length} PDF file(s). Page order and supported form/bookmark structures retained where possible.`, 1);
       setName("merged-document.pdf");
@@ -261,7 +262,8 @@ function PdfWorkspace() {
     if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages || from === to) return;
     setBusy(true);
     try {
-      const next = await movePdfPage(bytes, from, to);
+      const { movePage } = await import("../lib/pdf-page-operations");
+      const next = await movePage(bytes, from, to);
       await apply(next, "Page order updated.", to + 1);
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not reorder these pages." });
@@ -272,7 +274,8 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
-      const extracted = await extractPdfPages(bytes, [page - 1]);
+      const { extractPages } = await import("../lib/pdf-page-operations");
+      const extracted = await extractPages(bytes, [page - 1]);
       savePdf(extracted, `${name.replace(/\.pdf$/i, "")}-page-${page}.pdf`);
       setNotice({ text: `Downloaded page ${page} separately.` });
     } catch (e) {
