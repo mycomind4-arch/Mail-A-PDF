@@ -17,7 +17,7 @@ The first priority is making document preparation genuinely useful before connec
 - Convert multiple PNG/JPEG images into a multi-page PDF.
 - Extract selectable text from a page.
 - Run on-demand OCR on scanned pages and review recognized text.
-- Detect and fill standard AcroForm text fields, checkboxes, and dropdowns.
+- Detect and fill standard AcroForm text fields, checkboxes, dropdowns, and radio groups.
 - Export the modified PDF.
 
 ### Not yet implemented
