@@ -127,6 +127,13 @@ function PdfWorkspace() {
   const [textOpen, setTextOpen] = useState(false);
   const [formFields, setFormFields] = useState<FormFieldInfo[]>([]);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!annotationDirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [annotationDirty]);
+
   const canvas = useRef<HTMLCanvasElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
   const mergeInput = useRef<HTMLInputElement>(null);
@@ -376,9 +383,9 @@ function PdfWorkspace() {
         <button className="square" onClick={()=>setPage(p=>Math.min(pages,p+1))} disabled={!bytes||page>=pages||advancedOpen}><ChevronRight size={17}/></button>
       </div>
       <div className="tool-group">
-        <button className="square" onClick={()=>setZoom(z=>Math.max(.55,z-.15))} disabled={!bytes}><ZoomOut size={15}/></button><small>{Math.round(zoom*100)}%</small>
-        <button className="square" onClick={()=>setZoom(z=>Math.min(2.1,z+.15))} disabled={!bytes}><ZoomIn size={15}/></button>
-        <button className="tool" onClick={()=>{if(advancedOpen&&annotationDirty&&!window.confirm("You have unsaved annotations. Close the annotator and discard them?"))return;setAdvancedOpen(v=>!v);}} disabled={!bytes||busy}><Highlighter size={14}/>{advancedOpen?"Close annotator":"Annotate PDF"}</button><button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy||advancedOpen}><ArrowDownToLine size={14}/> Download PDF</button>
+        <button className="square" onClick={()=>setZoom(z=>Math.max(.55,z-.15))} disabled={!bytes||advancedOpen}><ZoomOut size={15}/></button><small>{Math.round(zoom*100)}%</small>
+        <button className="square" onClick={()=>setZoom(z=>Math.min(2.1,z+.15))} disabled={!bytes||advancedOpen}><ZoomIn size={15}/></button>
+        <button className="tool" onClick={()=>{if(advancedOpen&&annotationDirty&&!window.confirm("You have unsaved annotations. Close the annotator and discard them?"))return;if(advancedOpen)setAnnotationDirty(false);setAdvancedOpen(v=>!v);}} disabled={!bytes||busy}><Highlighter size={14}/>{advancedOpen?"Close annotator":"Annotate PDF"}</button><button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy||advancedOpen}><ArrowDownToLine size={14}/> Download PDF</button>
       </div>
     </nav>
     {notice&&<div className={`pdf-alert ${notice.error?"is-error":"is-ok"}`}>{notice.error?<AlertCircle size={14}/>:<Check size={14}/>} {notice.text}<button onClick={()=>setNotice(null)}>×</button></div>}
