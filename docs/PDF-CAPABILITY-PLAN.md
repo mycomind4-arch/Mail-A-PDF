@@ -23,6 +23,9 @@ Mail-a-PDF should be a dependable document workspace, not a thin upload form. Ke
 | Export modified PDF | Implemented | Download exact edited PDF bytes |
 | Radio groups, XFA and advanced forms | Planned | Dedicated implementation and fixtures |
 | Flatten form fields | Planned | pdf-lib, with appearance verification |
+| PDF structural check / best-effort recovery | Candidate under evaluation | QPDF WebAssembly; worker isolation and damaged-file fixtures required |
+| Password encryption / decryption | Candidate under evaluation | QPDF WebAssembly; password handling must remain local and never be logged |
+| Linearization / optimization | Candidate under evaluation | QPDF WebAssembly; benchmark output size and browser memory use |
 | PDF annotation editor (highlight, free text, ink, stamp/image) | Implemented; browser verification pending | PDF.js native annotation editor through reusable engine adapter |
 | Search across all pages | Implemented; browser verification pending | PDF.js find controller through reusable viewer adapter |
 | Multi-select page operations | Planned | PDF.js thumbnails + page operation layer |
