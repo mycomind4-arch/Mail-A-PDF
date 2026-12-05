@@ -391,7 +391,7 @@ export async function mergePdfs(documents: readonly Uint8Array[], options: Merge
   const maxTotalBytes = options.maxTotalBytes ?? 100 * 1024 * 1024;
   const totalBytes = documents.reduce((total, document) => total + document.byteLength, 0);
   if (totalBytes > maxTotalBytes) throw new Error("The combined PDFs exceed the configured size limit.");
-  let output = new Uint8Array(documents[0]);
+  let output: Uint8Array = new Uint8Array(documents[0]);
   for (const incoming of documents.slice(1)) output = await insertPdf(output, incoming);
   return output;
 }
