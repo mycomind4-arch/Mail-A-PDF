@@ -5,6 +5,7 @@
 export {
   pageCount,
   mergePdfs,
+  type MergePdfsOptions,
   deletePages,
   rotatePages,
   movePage,
