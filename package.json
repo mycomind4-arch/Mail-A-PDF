@@ -9,11 +9,12 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "predev": "npm run build:engine",
+    "predev": "npm run build:engine && npm run copy:pdfjs-assets",
     "pretest": "npm run build:engine",
-    "prebuild": "npm run build:engine",
+    "prebuild": "npm run build:engine && npm run copy:pdfjs-assets",
     "pretypecheck": "npm run build:engine",
-    "build:engine": "tsc -p packages/pdf-engine/tsconfig.json"
+    "build:engine": "tsc -p packages/pdf-engine/tsconfig.json",
+    "copy:pdfjs-assets": "node scripts/copy-pdfjs-assets.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.170.16",
