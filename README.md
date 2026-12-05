@@ -17,13 +17,13 @@ The first priority is making document preparation genuinely useful before connec
 - Convert multiple PNG/JPEG images into a multi-page PDF.
 - Extract selectable text from a page.
 - Run on-demand OCR on scanned pages and review recognized text.
-- Detect and fill standard AcroForm text fields, checkboxes, dropdowns, and radio groups.\n- Annotate PDFs with PDF.js native text highlights, free text, freehand ink, and image stamps; undo/redo and serialize annotations into the PDF.
+- Detect and fill standard AcroForm text fields, checkboxes, dropdowns, and radio groups.
+- Annotate PDFs with PDF.js native text highlights, free text, freehand ink, and image stamps; undo/redo and serialize annotations into the PDF.
 - Export the modified PDF.
 
 ### Not yet implemented
 
-- Search across all pages, undo/redo, multi-select page operations.
-- PDF annotation editor for highlights, free text, drawing, and stamps.
+- Search across all pages, multi-select page operations, and page-operation undo/redo.
 - XFA form support.
 - Searchable OCR text layers written back into the PDF.
 - Metadata editor, compression, password unlock, secure redaction, digital-signature validation, PDF/A, and accessibility remediation.
@@ -36,7 +36,8 @@ See [PDF capability plan](docs/PDF-CAPABILITY-PLAN.md) for the roadmap, engine c
 - React + TypeScript
 - PDF.js for rendering, thumbnails, text extraction, OCR rasterization, and the native annotation editor
 - pdf-lib for document modification and image-to-PDF generation
-- Tesseract.js for optional, on-demand OCR\n- Reusable engine package at `packages/pdf-engine`, with a framework-independent core and an optional PDF.js viewer adapter
+- Tesseract.js for optional, on-demand OCR
+- Reusable engine package at `packages/pdf-engine`, with a framework-independent core and an optional PDF.js viewer adapter
 - Browser-local processing by default
 
 Selected page-operation code is adapted from [GreatOSS/pdf-fable (Leafline)](https://github.com/GreatOSS/pdf-fable), under its MIT license. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
