@@ -8,6 +8,7 @@ async function formFixture() {
   const form = document.getForm();
   const name = form.createTextField("applicant.name");
   const accepted = form.createCheckBox("applicant.accepted");
+  accepted.addToPage(page, { x: 20, y: 60, width: 18, height: 18 });
   const category = form.createDropdown("applicant.category");
   category.addOptions(["Residential", "Commercial"]);
   const choice = form.createRadioGroup("applicant.choice");
