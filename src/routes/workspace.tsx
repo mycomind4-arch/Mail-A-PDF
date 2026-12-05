@@ -60,13 +60,13 @@ function PdfWorkspace() {
       try {
         const task=pdfjs.getDocument({data:new Uint8Array(bytes)});
         const doc=await task.promise;
-        if(cancelled){await doc.destroy();return;}
+        if(cancelled){await task.destroy();return;}
         const p=await doc.getPage(page), viewport=p.getViewport({scale:zoom});
         const ratio=Math.min(window.devicePixelRatio||1,2);
         target.width=Math.floor(viewport.width*ratio); target.height=Math.floor(viewport.height*ratio);
         target.style.width=`${viewport.width}px`; target.style.height=`${viewport.height}px`;
-        const render=p.render({canvasContext:ctx,viewport,transform:ratio===1?undefined:[ratio,0,0,ratio,0,0]});
-        renderTask=render; await render.promise; await doc.destroy();
+        const render=p.render({canvas:target,viewport,transform:ratio===1?undefined:[ratio,0,0,ratio,0,0]});
+        renderTask=render; await render.promise; await task.destroy();
       } catch(e) { if(!cancelled && !(e instanceof Error && e.name==="RenderingCancelledException")) setNotice({error:true,text:"This page could not be rendered. The PDF may be damaged or use an unsupported feature."}); }
     })();
     return ()=>{cancelled=true;renderTask?.cancel();};
@@ -106,7 +106,7 @@ function PdfWorkspace() {
   }
   async function extractText() {
     if(!bytes)return;setBusy(true);
-    try{const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await doc.destroy();}
+    try{const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await task.destroy();}
     catch{setNotice({error:true,text:"Text extraction failed."});}finally{setBusy(false);}
   }
   async function exportPdf() {
