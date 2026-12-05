@@ -34,9 +34,9 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
     selectedTool = tool;
     if (!uiManager || destroyed) return;
     try { (viewer as any).annotationEditorMode = { mode: TOOL_MODE[tool] }; }
-    catch (error) { options.onError?.(error instanceof Error ? error : new Error("Could not switch annotation tool.")); }
+    } catch (error) { options.onError?.(error instanceof Error ? error : new Error("Could not switch annotation tool.")); }
   }
-  eventBus.on("annotationeditoruimanager", ({ uiManager: manager }: { uiManager: unknown }) => { uiManager = manager; setTool(selectedTool); });
+  eventBus.on("annotationeditoruimanager", ({ uiManager: manager }: { uiManager: unknown }) => { uiManager = manager; setTool(selectedTool); });\n  eventBus.on("annotationeditormodechanged", ({ mode }: { mode: number }) => {\n    if (mode === pdfjs.AnnotationEditorType.STAMP && pendingStampPicker) {\n      pendingStampPicker = false;\n      eventBus.dispatch("switchannotationeditorparams", { source: viewer, type: pdfjs.AnnotationEditorParamsType.CREATE, value: null });\n    }\n  });
   const task = pdfjs.getDocument({ data: new Uint8Array(options.bytes), enableXfa: true });
   try {
     const document = await task.promise;
