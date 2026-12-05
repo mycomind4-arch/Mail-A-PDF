@@ -23,7 +23,7 @@ export function AdvancedPdfEditor({bytes,name,onSave,onDirtyChange}:Props) {
   void (async()=>{
    if(!container.current||!viewer.current)return;
    try{
-    const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,workerSrc:workerUrl,onChange:()=>{setChanged(true);onDirtyChange(true)},onError:e=>setError(e.message),onSearchResults:setSearchCount});
+    const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,workerSrc:workerUrl,assetsBaseUrl:"/pdfjs/",onChange:()=>{setChanged(true);onDirtyChange(true)},onError:e=>setError(e.message),onSearchResults:setSearchCount});
     if(cancelled){await mounted.destroy();return;}
     controller.current=mounted;setPageCount(mounted.pageCount);mounted.setTool(activeToolRef.current);setLoading(false);
    }catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Could not open advanced editor.");setLoading(false);}}
