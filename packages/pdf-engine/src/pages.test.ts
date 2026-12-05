@@ -42,7 +42,7 @@ describe("PDF page operations", () => {
 
   it("rejects a merge that exceeds the aggregate byte limit", async () => {
     await expect(mergePdfs([new Uint8Array([1, 2, 3])], { maxTotalBytes: 2 }))
-      .rejects.toThrow("The combined PDFs exceed the 100 MB workspace limit.");
+      .rejects.toThrow("The combined PDFs exceed the configured size limit.");
   });
 
   it("merges a list of PDFs in the supplied order", async () => {
