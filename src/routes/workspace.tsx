@@ -1,11 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PDFDocument, degrees } from "pdf-lib";
-import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 export const Route = createFileRoute("/workspace")({
   head: () => ({ meta: [
@@ -42,6 +38,7 @@ function PdfWorkspace() {
       if (file.size > 100 * 1024 * 1024) throw new Error("Maximum file size is 100 MB.");
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Choose a PDF file.");
       const data = new Uint8Array(await file.arrayBuffer());
+      const { PDFDocument } = await import("pdf-lib");
       const doc = await PDFDocument.load(data, { updateMetadata:false });
       if (!doc.getPageCount()) throw new Error("This PDF has no pages.");
       setBytes(data); setName(file.name); setPages(doc.getPageCount()); setPage(1); setDirty(false); setText(""); setTextOpen(false);
@@ -58,6 +55,7 @@ function PdfWorkspace() {
     if (!ctx) return;
     void (async()=>{
       try {
+        const pdfjs=await import("pdfjs-dist"); pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;
         const task=pdfjs.getDocument({data:new Uint8Array(bytes)});
         const doc=await task.promise;
         if(cancelled){await task.destroy();return;}
@@ -73,6 +71,7 @@ function PdfWorkspace() {
   },[bytes,page,zoom]);
 
   async function apply(next: Uint8Array, message: string, nextPage=page) {
+    const { PDFDocument } = await import("pdf-lib");
     const doc=await PDFDocument.load(next,{updateMetadata:false});
     const count=doc.getPageCount();
     setBytes(next);setPages(count);setPage(Math.max(1,Math.min(nextPage,count)));setDirty(true);
@@ -80,38 +79,38 @@ function PdfWorkspace() {
   }
   async function rotate(direction:90|-90) {
     if(!bytes)return;setBusy(true);
-    try{const doc=await PDFDocument.load(bytes);const p=doc.getPage(page-1);p.setRotation(degrees((p.getRotation().angle+direction+360)%360));await apply(await doc.save(),"Page rotated.");}
+    try{const {PDFDocument,degrees}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);const p=doc.getPage(page-1);p.setRotation(degrees((p.getRotation().angle+direction+360)%360));await apply(await doc.save(),"Page rotated.");}
     catch{setNotice({error:true,text:"Could not rotate this page."});}finally{setBusy(false);}
   }
   async function removePage() {
     if(!bytes)return;if(pages<=1){setNotice({error:true,text:"A PDF must contain at least one page."});return;}
-    setBusy(true);try{const doc=await PDFDocument.load(bytes);doc.removePage(page-1);await apply(await doc.save(),"Page removed.",Math.min(page,pages-1));}
+    setBusy(true);try{const {PDFDocument}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);doc.removePage(page-1);await apply(await doc.save(),"Page removed.",Math.min(page,pages-1));}
     catch{setNotice({error:true,text:"Could not remove this page."});}finally{setBusy(false);}
   }
   async function movePage(direction:-1|1) {
     if(!bytes)return;const from=page-1,to=from+direction;if(to<0||to>=pages)return;setBusy(true);
-    try{const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),order=Array.from({length:pages},(_,i)=>i);[order[from],order[to]]=[order[to],order[from]];const copies=await out.copyPages(src,order);copies.forEach(p=>out.addPage(p));await apply(await out.save(),"Page order updated.",to+1);}
+    try{const {PDFDocument}=await import("pdf-lib");const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),order=Array.from({length:pages},(_,i)=>i);[order[from],order[to]]=[order[to],order[from]];const copies=await out.copyPages(src,order);copies.forEach(p=>out.addPage(p));await apply(await out.save(),"Page order updated.",to+1);}
     catch{setNotice({error:true,text:"Could not reorder pages."});}finally{setBusy(false);}
   }
   async function merge(files:FileList|null) {
     if(!files?.length)return;setBusy(true);
-    try{const out=bytes?await PDFDocument.load(bytes):await PDFDocument.create();for(const file of Array.from(files)){const src=await PDFDocument.load(await file.arrayBuffer());const copies=await out.copyPages(src,src.getPageIndices());copies.forEach(p=>out.addPage(p));}await apply(await out.save(),`Merged ${files.length} PDF file(s).`,1);setName("merged-document.pdf");}
+    try{const {PDFDocument}=await import("pdf-lib");const out=bytes?await PDFDocument.load(bytes):await PDFDocument.create();for(const file of Array.from(files)){const src=await PDFDocument.load(await file.arrayBuffer());const copies=await out.copyPages(src,src.getPageIndices());copies.forEach(p=>out.addPage(p));}await apply(await out.save(),`Merged ${files.length} PDF file(s).`,1);setName("merged-document.pdf");}
     catch(e){setNotice({error:true,text:e instanceof Error?e.message:"Could not merge those PDFs."});}
     finally{setBusy(false);if(mergeInput.current)mergeInput.current.value="";}
   }
   async function splitPage() {
     if(!bytes)return;setBusy(true);
-    try{const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),[p]=await out.copyPages(src,[page-1]);out.addPage(p);savePdf(await out.save(),`${name.replace(/\.pdf$/i,"")}-page-${page}.pdf`);setNotice({text:`Downloaded page ${page} separately.`});}
+    try{const {PDFDocument}=await import("pdf-lib");const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),[p]=await out.copyPages(src,[page-1]);out.addPage(p);savePdf(await out.save(),`${name.replace(/\.pdf$/i,"")}-page-${page}.pdf`);setNotice({text:`Downloaded page ${page} separately.`});}
     catch{setNotice({error:true,text:"Could not extract this page."});}finally{setBusy(false);}
   }
   async function extractText() {
     if(!bytes)return;setBusy(true);
-    try{const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await task.destroy();}
+    try{const pdfjs=await import("pdfjs-dist");pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await task.destroy();}
     catch{setNotice({error:true,text:"Text extraction failed."});}finally{setBusy(false);}
   }
   async function exportPdf() {
     if(!bytes)return;setBusy(true);
-    try{const doc=await PDFDocument.load(bytes);savePdf(await doc.save(),name.toLowerCase().endsWith(".pdf")?name:`${name}.pdf`);setNotice({text:"Edited PDF downloaded. Keep your original until you verify the export."});}
+    try{const {PDFDocument}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);savePdf(await doc.save(),name.toLowerCase().endsWith(".pdf")?name:`${name}.pdf`);setNotice({text:"Edited PDF downloaded. Keep your original until you verify the export."});}
     catch{setNotice({error:true,text:"Could not export this PDF."});}finally{setBusy(false);}
   }
 
