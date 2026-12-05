@@ -70,10 +70,10 @@ function Header() {
         <BrandMark />
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#how-it-works">How it works</a>
-          <a href="#services">Specialized services</a>
+          <a href="#how-it-works">PDF tools</a>
           <a href="#mailing">Mailing options</a>
         </nav>
-        <a className="header-cta" href="#start">Start a letter <ArrowRight size={15} /></a>
+        <a className="header-cta" href="/workspace">Open workspace <ArrowRight size={15} /></a>
       </div>
     </header>
   );
@@ -123,7 +123,7 @@ function Hero() {
             and put real physical mail in motion — all from your browser.
           </p>
           <div className="hero-actions">
-            <a className="button button-coral" href="#start">Prepare a document <ArrowRight size={17} /></a>
+            <a className="button button-coral" href="/workspace">Open PDF workspace <ArrowRight size={17} /></a>
             <a className="button button-ghost" href="#how-it-works">See how it works <ArrowDown size={16} /></a>
           </div>
           <div className="hero-assurances">
@@ -243,7 +243,7 @@ function FinalCallout() {
         <div className="final-stamp"><Mail size={26} /></div>
         <div className="eyebrow"><span className="eyebrow-dot" /> READY WHEN YOU ARE</div>
         <h2>Let's get that document<br /><em>where it needs to go.</em></h2>
-        <p>Mail-a-PDF is being rebuilt around a straightforward promise: prepare carefully, review completely, and send only with your approval.</p>
+        <p>Start with a document. Organize its pages, combine files, extract text, and prepare a clean final PDF — all in your browser.</p>
         <a className="button button-dark" href="#how-it-works">See how it works <ArrowRight size={17} /></a>
         <small className="final-note">The software is designed to be free to use. Printing and postage are separate real-world costs.</small>
       </div>
@@ -266,7 +266,6 @@ function HomePage() {
       <main>
         <Hero />
         <TrustStrip />
-        <Verticals />
         <HowItWorks />
         <MailingOptions />
         <FinalCallout />
