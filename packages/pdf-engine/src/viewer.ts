@@ -95,7 +95,7 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
   const assets = options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\/$/, "")}/` : undefined;
   const task = pdfjs.getDocument({
     data: new Uint8Array(options.bytes),
-    enableXfa: true,
+    enableXfa: false,
     cMapUrl: assets ? `${assets}cmaps/` : undefined,
     standardFontDataUrl: assets ? `${assets}standard_fonts/` : undefined,
     wasmUrl: assets ? `${assets}wasm/` : undefined,
