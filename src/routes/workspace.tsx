@@ -195,7 +195,7 @@ function PdfWorkspace() {
     if (pages <= 1) { setNotice({ error: true, text: "A PDF must contain at least one page." }); return; }
     setBusy(true);
     try {
-      const { deletePages } = await import("../lib/pdf-page-operations");
+      const { deletePages } = await import("@mailapdf/pdf-engine");
       const next = await deletePages(bytes, [page - 1]);
       await apply(next, "Page removed.", Math.min(page, pages - 1));
     } catch (e) {
@@ -213,7 +213,7 @@ function PdfWorkspace() {
       let output = bytes ?? await (await PDFDocument.create()).save();
       for (const file of Array.from(files)) {
         const incoming = new Uint8Array(await file.arrayBuffer());
-        const { insertPdf } = await import("../lib/pdf-page-operations");
+        const { insertPdf } = await import("@mailapdf/pdf-engine");
         output = await insertPdf(output, incoming);
       }
       await apply(output, `Merged ${files.length} PDF file(s). Page order and supported form/bookmark structures retained where possible.`, 1);
@@ -262,7 +262,7 @@ function PdfWorkspace() {
     if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages || from === to) return;
     setBusy(true);
     try {
-      const { movePage } = await import("../lib/pdf-page-operations");
+      const { movePage } = await import("@mailapdf/pdf-engine");
       const next = await movePage(bytes, from, to);
       await apply(next, "Page order updated.", to + 1);
     } catch (e) {
@@ -274,7 +274,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
-      const { extractPages } = await import("../lib/pdf-page-operations");
+      const { extractPages } = await import("@mailapdf/pdf-engine");
       const extracted = await extractPages(bytes, [page - 1]);
       savePdf(extracted, `${name.replace(/\.pdf$/i, "")}-page-${page}.pdf`);
       setNotice({ text: `Downloaded page ${page} separately.` });
