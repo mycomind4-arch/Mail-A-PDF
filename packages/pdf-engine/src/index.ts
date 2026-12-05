@@ -4,6 +4,7 @@
  */
 export {
   pageCount,
+  mergePdfs,
   deletePages,
   rotatePages,
   movePage,
