@@ -8,7 +8,7 @@ export async function imagesToPdf(images: readonly PdfImageInput[], options: Ima
   if (!images.length) throw new Error("Choose at least one PNG or JPEG image.");
   const totalBytes = images.reduce((total, image) => total + image.bytes.byteLength, 0);
   const maxTotalBytes = options.maxTotalBytes ?? 100 * 1024 * 1024;
-  if (totalBytes > maxTotalBytes) throw new Error(`The selected images exceed the ${Math.round(maxTotalBytes / 1048576)} MB limit.`);
+  if (totalBytes > maxTotalBytes) throw new Error(`The selected images exceed the configured size limit.`);
   const maxDimension = options.maxDimension ?? 1440;
   const document = await PDFDocument.create();
   document.setTitle("Images converted to PDF");
