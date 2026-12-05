@@ -109,6 +109,7 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
     }
     viewer.setDocument(document);
     linkService.setDocument(document, null);
+    viewer.currentScaleValue = "page-width";
     (document.annotationStorage as unknown as { onSetModified: () => void }).onSetModified = () => options.onChange?.();
 
     return {
