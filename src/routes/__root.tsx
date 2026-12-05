@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import "../styles.css";
+import "../routes/workspace.css";
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
