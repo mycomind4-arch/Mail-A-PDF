@@ -1,58 +1,55 @@
- Basic text, checkbox, and dropdown fields implemented; radio groups and other field types remain unsupportedn
+# PDF capability plan
 
 ## Product standard
 
-Mail-a-PDF should be a dependable document workspace, not a thin upload form. The first principle is to keep the original file intact, make transformations explicit, show the exact resulting PDF, and let the user download and inspect it before mailing.
+Mail-a-PDF should be a dependable document workspace, not a thin upload form. Keep the original file intact, make transformations explicit, preview the resulting PDF, and let the user download and inspect it before mailing.
 
 ## Current implementation
 
-| Capability | Current status | Engine |
+| Capability | Status | Engine |
 |---|---|---|
 | Open local PDF | Implemented | Browser File API + pdf-lib |
 | Render pages / zoom / navigation | Implemented | PDF.js |
-| Merge PDFs | Implemented | pdf-lib |
+| Lazy page thumbnails | Implemented | PDF.js + IntersectionObserver |
+| Drag-and-drop page reorder | Implemented | React UI + pdf-lib page operation |
+| Merge PDFs | Implemented | pdf-lib + adapted Leafline page operations |
 | Rotate pages | Implemented | pdf-lib |
-| Delete pages | Implemented | pdf-lib |
-| Reorder pages | Implemented | pdf-lib |
-| Extract individual pages | Implemented | pdf-lib |
+| Delete pages | Implemented | pdf-lib + adapted Leafline page operations |
+| Extract individual pages | Implemented | pdf-lib + adapted Leafline page operations |
+| Convert PNG/JPEG images to PDF | Implemented | pdf-lib |
 | Extract selectable text | Implemented | PDF.js |
+| OCR scanned page for text review | Implemented | PDF.js + Tesseract.js |
+| Fill standard AcroForm text, checkbox, dropdown fields | Basic support | pdf-lib |
 | Export modified PDF | Implemented | pdf-lib |
-| OCR scanned pages | Planned | Tesseract.js or server OCR adapter |
-| Fill AcroForms | Planned | pdf-lib |
-| Flatten form fields | Planned | pdf-lib |
-| Add text, images, stamps and signature appearances | Planned | pdf-lib + dedicated editor UI |
-| Create PDFs from images | Planned | pdf-lib |
-| Create reusable letter/form templates | Planned | Evaluate pdfme |
+| Radio groups, XFA and advanced forms | Planned | Dedicated implementation and fixtures |
+| Flatten form fields | Planned | pdf-lib, with appearance verification |
+| PDF annotation editor (highlight, free text, ink, stamp, image) | Planned | PDF.js annotation editor |
+| Search across all pages | Planned | PDF.js find controller |
+| Multi-select page operations | Planned | PDF.js thumbnails + page operation layer |
+| Undo/redo | Planned | Immutable byte snapshots or operation history |
 | Metadata editing | Planned | pdf-lib |
-| Page thumbnails and drag/drop page organizer | Planned | PDF.js + sortable UI |
-| Search across all pages | Planned | PDF.js text extraction |
-| Compress/optimize | Planned | Evaluate safe browser/server implementations |
-| Office document conversion | Planned | Separate conversion service; do not fake browser-native support |
-| Password-protected PDFs | Planned | Explicit unlock flow and supported crypto engine |
+| Compression/optimization | Planned | Evaluate safe browser/server engines |
+| Password-protected PDFs | Planned | Explicit password flow and tested crypto engine |
 | Digital-signature validation | Planned | Dedicated signature-aware engine |
-| True redaction | Planned | Dedicated redaction implementation with content removal verification |
+| True redaction | Planned | Dedicated redaction implementation with content-removal verification |
 | PDF/A validation/conversion | Planned | Dedicated conformance tooling |
-| Accessibility checks / tagged PDF | Planned | Dedicated inspection and remediation workflow |
+| Accessibility checks / tagged PDF remediation | Planned | Dedicated inspection and remediation workflow |
 
 ## Engine choices
 
 ### PDF.js — viewing and extraction
 
-Use Mozilla PDF.js for rendering and text extraction. It is the viewing engine, not the document mutation engine. Keep the worker bundled with the application and test it in the actual production build.
+Use Mozilla PDF.js for rendering and text extraction. It is the viewing engine, not the document mutation engine. Keep its worker bundled with the application and test it in the production build.
 
 ### pdf-lib — document operations
 
-Use pdf-lib for page insertion/removal/copying, rotation, merge/split, basic generation, AcroForm reading/filling/flattening, images, metadata, and drawing text or graphics. It is a good browser-compatible baseline and is already used by the legacy MailMyPDF packet builder.
+Use pdf-lib for page insertion/removal/copying, rotation, merge/split, basic generation, AcroForm operations, images, metadata, and drawing text or graphics. The adapted Leafline page-operation module adds careful page movement/deletion and merge/extract handling for supported form fields and document outlines. The upstream source is MIT licensed; attribution is in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
-Important limitation: pdf-lib is not a full arbitrary text editor for existing PDFs. Replacing text already drawn into a page is not the same as editing a Word document. Do not advertise true in-place text editing until a purpose-built workflow exists.
-
-### pdfme — designed documents and templates
-
-Evaluate pdfme for a later visual template designer, structured forms, and repeatable document generation. Keep it as a separate module so its UI and dependency tree do not bloat the core PDF viewer.
+Important limitation: pdf-lib is not a full arbitrary text editor for existing PDFs. Replacing text already drawn into a page is not the same as editing a Word document.
 
 ### OCR
 
-Add OCR as an optional, lazy-loaded capability. First detect whether a page has usable text. If not, render it to an image and run OCR. Keep the original PDF unchanged; store OCR output as a separate searchable text layer or create a new searchable PDF only after the user chooses that action. Always label OCR output as machine-recognized and potentially imperfect.
+OCR is optional and lazy-loaded. The current implementation rasterizes the selected page with PDF.js and runs Tesseract.js. It returns recognized text for review; it does not yet embed an invisible searchable text layer or alter the source PDF. OCR output can contain mistakes.
 
 ### Advanced PDF functions
 
@@ -60,12 +57,12 @@ Do not improvise digital-signature validation, cryptographic unlock, irreversibl
 
 ## Required document UX
 
-1. Original file is immutable; every edit creates a new working version.
-2. Undo/redo for operations that alter page order or page content.
-3. Page thumbnails with selection and drag-and-drop ordering.
+1. Preserve the original file; edits produce a new working version.
+2. Undo/redo for operations that alter page order or content.
+3. Page thumbnails with keyboard-accessible navigation and drag-and-drop ordering.
 4. Clear progress and useful errors for malformed, encrypted, unsupported, or oversized files.
 5. Preview the actual exported bytes before a mailing can be approved.
-6. Export must preserve page size, orientation, links, form fields, and metadata where supported.
+6. Preserve page size, orientation, links, form fields, and metadata where supported.
 7. Never claim text is searchable if it is only an image.
 8. Never claim a redaction is secure unless underlying text, images, OCR layers, metadata, and object references have been removed and independently checked.
 
@@ -76,9 +73,8 @@ Do not improvise digital-signature validation, cryptographic unlock, irreversibl
 - Set separate limits for local workspace, server processing, and physical-mail submission.
 - Reject or safely neutralize JavaScript, launch actions, unsafe embedded files, and other active content before server-side processing.
 - Do not send document bytes to AI/OCR/conversion providers without a clear user action and disclosure.
-- Do not retain browser files after the workspace session unless the user explicitly saves them to an account-backed vault.
 - Protect against decompression bombs, huge page dimensions, pathological object graphs, malformed cross-reference tables, and worker exhaustion.
-- Preserve a cryptographic hash of the exact final PDF bytes used for the mailing approval record.
+- Preserve a cryptographic hash of the exact final PDF bytes used for mailing approval.
 
 ## Acceptance tests
 
@@ -93,13 +89,8 @@ Maintain fixture PDFs for:
 - PDFs with links, annotations, attachments, JavaScript, and embedded files.
 - Digitally signed PDFs, including incremental updates.
 
-For every supported operation, verify page count, page order, rotation, dimensions, text extraction, form-field values, and exported-file readability. For mailing, verify that the final approved bytes match the bytes handed to the provider.
+For every supported operation, verify page count, page order, rotation, dimensions, text extraction, form-field values, outlines, and exported-file readability. For mailing, verify that the final approved bytes match the bytes handed to the provider.
 
 ## Reuse from legacy MailMyPDF
 
-The old repository already contains:
-- `packages/packet-builder`: canonical printable letter and packet assembly primitives built on pdf-lib.
-- `mailmypdf/src/lib/pdf-validation.server.ts`: a mailing-specific structural validation layer and active-content checks.
-- `packages/documents`: document lifecycle, provenance, MIME sniffing, filename sanitization, and document trust-boundary concepts.
-
-These are candidates for selective migration after their package dependencies and tests are isolated. Do not copy the old mailing limits into the general-purpose workspace. The new product should keep document processing independent from provider integrations.
+The old repository contains packet-building, document lifecycle, provenance, MIME sniffing, filename sanitization, and mailing-specific validation code. Migrate these selectively after dependencies and tests are isolated. Do not copy old mailing limits into the general-purpose workspace.
