@@ -15,6 +15,7 @@ export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
  const [activeTool,setActiveTool]=useState<PdfAnnotationTool>("select");
  const [query,setQuery]=useState("");
  const [searchCount,setSearchCount]=useState<{current:number;total:number}|null>(null);
+ const [pageCount,setPageCount]=useState(0);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[changed,setChanged]=useState(false),[error,setError]=useState("");
  useEffect(()=>{
   let cancelled=false; setLoading(true); setError("");
@@ -23,7 +24,7 @@ export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
    try{
     const mounted=await mountPdfViewer({container:container.current,viewerElement:viewer.current,bytes,workerSrc:workerUrl,onChange:()=>setChanged(true),onError:e=>setError(e.message),onSearchResults:setSearchCount});
     if(cancelled){await mounted.destroy();return;}
-    controller.current=mounted;mounted.setTool(activeTool);setLoading(false);
+    controller.current=mounted;setPageCount(mounted.pageCount);mounted.setTool(activeTool);setLoading(false);
    }catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Could not open advanced editor.");setLoading(false);}}
   })();
   return()=>{cancelled=true;const current=controller.current;controller.current=null;if(current)void current.destroy();};
@@ -43,6 +44,6 @@ export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
   {loading&&<div className="advanced-pdf-loading"><LoaderCircle size={18}/> Loading full PDF editor…</div>}
   {error&&<div className="advanced-pdf-error">{error}</div>}
   <div className="advanced-pdf-viewer-container" ref={container} tabIndex={0}><div className="pdfViewer" ref={viewer}/></div>
-  <div className="advanced-pdf-footer"><span>{name}</span><span>{changed?"Unsaved annotation changes":"Changes are embedded in the PDF when you save annotations"}</span></div>
+  <div className="advanced-pdf-footer"><span>{name} · {pageCount} pages</span><span>{changed?"Unsaved annotation changes":"Changes are embedded in the PDF when you save annotations"}</span></div>
  </section>;
 }
