@@ -168,7 +168,7 @@ function PdfWorkspace() {
       image.height = Math.ceil(viewport.height);
       const context = image.getContext("2d");
       if (!context) throw new Error("Could not prepare this page for OCR.");
-      await pdfPage.render({ canvas: image, canvasContext: context, viewport }).promise;
+      await pdfPage.render({ canvas: image, viewport }).promise;
       const tesseract = await import("tesseract.js");
       worker = await tesseract.createWorker("eng");
       setNotice({ text: "Reading text from page image…" });
