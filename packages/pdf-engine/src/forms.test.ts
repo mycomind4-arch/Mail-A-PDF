@@ -4,14 +4,15 @@ import { fillFormFields, inspectFormFields } from "./forms";
 
 async function formFixture() {
   const document = await PDFDocument.create();
-  document.addPage([400, 600]);
+  const page = document.addPage([400, 600]);
   const form = document.getForm();
   const name = form.createTextField("applicant.name");
   const accepted = form.createCheckBox("applicant.accepted");
   const category = form.createDropdown("applicant.category");
   category.addOptions(["Residential", "Commercial"]);
   const choice = form.createRadioGroup("applicant.choice");
-  choice.addOptions(["yes", "no"]);
+  choice.addOptionToPage("yes", page, { x: 20, y: 20, width: 18, height: 18 });
+  choice.addOptionToPage("no", page, { x: 50, y: 20, width: 18, height: 18 });
   return new Uint8Array(await document.save());
 }
 
