@@ -10,7 +10,7 @@ A reusable, browser-first PDF engine. Mail-a-PDF is its first consumer; the pack
 ## Annotation viewer
 
 ```ts
-import { mountPdfViewer } from "@mailapdf/pdf-engine";
+import { mountPdfViewer } from "@mailapdf/pdf-engine/viewer";
 
 const controller = await mountPdfViewer({
   container,
