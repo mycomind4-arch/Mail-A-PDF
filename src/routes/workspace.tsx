@@ -1,0 +1,166 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PDFDocument, degrees } from "pdf-lib";
+import * as pdfjs from "pdfjs-dist";
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle } from "lucide-react";
+import "./workspace.css";
+
+pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+
+export const Route = createFileRoute("/workspace")({
+  head: () => ({ meta: [
+    { title: "PDF Workspace — Mail-a-PDF" },
+    { name: "description", content: "View, organize, merge, split, rotate and prepare PDFs in your browser." },
+  ] }),
+  component: PdfWorkspace,
+});
+
+function savePdf(bytes: Uint8Array, name: string) {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function PdfWorkspace() {
+  const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  const [name, setName] = useState("Untitled document.pdf");
+  const [pages, setPages] = useState(0);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(1.05);
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [notice, setNotice] = useState<{error?:boolean;text:string}|null>(null);
+  const [text, setText] = useState("");
+  const [textOpen, setTextOpen] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const openInput = useRef<HTMLInputElement>(null);
+  const mergeInput = useRef<HTMLInputElement>(null);
+
+  const openPdf = useCallback(async (file: File) => {
+    setBusy(true); setNotice(null);
+    try {
+      if (file.size > 100 * 1024 * 1024) throw new Error("Maximum file size is 100 MB.");
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Choose a PDF file.");
+      const data = new Uint8Array(await file.arrayBuffer());
+      const doc = await PDFDocument.load(data, { updateMetadata:false });
+      if (!doc.getPageCount()) throw new Error("This PDF has no pages.");
+      setBytes(data); setName(file.name); setPages(doc.getPageCount()); setPage(1); setDirty(false); setText(""); setTextOpen(false);
+      setNotice({text:`Opened ${file.name} · ${doc.getPageCount()} pages`});
+    } catch(e) { setNotice({error:true,text:e instanceof Error?e.message:"Unable to open this PDF."}); }
+    finally { setBusy(false); }
+  }, []);
+
+  useEffect(() => {
+    if (!bytes || !canvas.current) return;
+    let cancelled=false;
+    let renderTask: {cancel:()=>void}|undefined;
+    const target=canvas.current, ctx=target.getContext("2d");
+    if (!ctx) return;
+    void (async()=>{
+      try {
+        const task=pdfjs.getDocument({data:new Uint8Array(bytes)});
+        const doc=await task.promise;
+        if(cancelled){await doc.destroy();return;}
+        const p=await doc.getPage(page), viewport=p.getViewport({scale:zoom});
+        const ratio=Math.min(window.devicePixelRatio||1,2);
+        target.width=Math.floor(viewport.width*ratio); target.height=Math.floor(viewport.height*ratio);
+        target.style.width=`${viewport.width}px`; target.style.height=`${viewport.height}px`;
+        const render=p.render({canvasContext:ctx,viewport,transform:ratio===1?undefined:[ratio,0,0,ratio,0,0]});
+        renderTask=render; await render.promise; await doc.destroy();
+      } catch(e) { if(!cancelled && !(e instanceof Error && e.name==="RenderingCancelledException")) setNotice({error:true,text:"This page could not be rendered. The PDF may be damaged or use an unsupported feature."}); }
+    })();
+    return ()=>{cancelled=true;renderTask?.cancel();};
+  },[bytes,page,zoom]);
+
+  async function apply(next: Uint8Array, message: string, nextPage=page) {
+    const doc=await PDFDocument.load(next,{updateMetadata:false});
+    const count=doc.getPageCount();
+    setBytes(next);setPages(count);setPage(Math.max(1,Math.min(nextPage,count)));setDirty(true);
+    setText("");setTextOpen(false);setNotice({text:message});
+  }
+  async function rotate(direction:90|-90) {
+    if(!bytes)return;setBusy(true);
+    try{const doc=await PDFDocument.load(bytes);const p=doc.getPage(page-1);p.setRotation(degrees((p.getRotation().angle+direction+360)%360));await apply(await doc.save(),"Page rotated.");}
+    catch{setNotice({error:true,text:"Could not rotate this page."});}finally{setBusy(false);}
+  }
+  async function removePage() {
+    if(!bytes)return;if(pages<=1){setNotice({error:true,text:"A PDF must contain at least one page."});return;}
+    setBusy(true);try{const doc=await PDFDocument.load(bytes);doc.removePage(page-1);await apply(await doc.save(),"Page removed.",Math.min(page,pages-1));}
+    catch{setNotice({error:true,text:"Could not remove this page."});}finally{setBusy(false);}
+  }
+  async function movePage(direction:-1|1) {
+    if(!bytes)return;const from=page-1,to=from+direction;if(to<0||to>=pages)return;setBusy(true);
+    try{const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),order=Array.from({length:pages},(_,i)=>i);[order[from],order[to]]=[order[to],order[from]];const copies=await out.copyPages(src,order);copies.forEach(p=>out.addPage(p));await apply(await out.save(),"Page order updated.",to+1);}
+    catch{setNotice({error:true,text:"Could not reorder pages."});}finally{setBusy(false);}
+  }
+  async function merge(files:FileList|null) {
+    if(!files?.length)return;setBusy(true);
+    try{const out=bytes?await PDFDocument.load(bytes):await PDFDocument.create();for(const file of Array.from(files)){const src=await PDFDocument.load(await file.arrayBuffer());const copies=await out.copyPages(src,src.getPageIndices());copies.forEach(p=>out.addPage(p));}await apply(await out.save(),`Merged ${files.length} PDF file(s).`,1);setName("merged-document.pdf");}
+    catch(e){setNotice({error:true,text:e instanceof Error?e.message:"Could not merge those PDFs."});}
+    finally{setBusy(false);if(mergeInput.current)mergeInput.current.value="";}
+  }
+  async function splitPage() {
+    if(!bytes)return;setBusy(true);
+    try{const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),[p]=await out.copyPages(src,[page-1]);out.addPage(p);savePdf(await out.save(),`${name.replace(/\.pdf$/i,"")}-page-${page}.pdf`);setNotice({text:`Downloaded page ${page} separately.`});}
+    catch{setNotice({error:true,text:"Could not extract this page."});}finally{setBusy(false);}
+  }
+  async function extractText() {
+    if(!bytes)return;setBusy(true);
+    try{const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await doc.destroy();}
+    catch{setNotice({error:true,text:"Text extraction failed."});}finally{setBusy(false);}
+  }
+  async function exportPdf() {
+    if(!bytes)return;setBusy(true);
+    try{const doc=await PDFDocument.load(bytes);savePdf(await doc.save(),name.toLowerCase().endsWith(".pdf")?name:`${name}.pdf`);setNotice({text:"Edited PDF downloaded. Keep your original until you verify the export."});}
+    catch{setNotice({error:true,text:"Could not export this PDF."});}finally{setBusy(false);}
+  }
+
+  return <div className="pdf-app">
+    <header className="pdf-head">
+      <a href="/" className="pdf-brand"><span><FileText size={18}/></span>mail<span className="brand-coral">-a-</span>pdf</a>
+      <div className="pdf-head-label">DOCUMENT WORKSPACE <i/> <b>{name}</b>{dirty&&<em title="Unsaved edits"/>}</div>
+      <a href="/" className="pdf-home"><ArrowLeft size={14}/> Home</a>
+    </header>
+    <nav className="pdf-toolbar">
+      <div className="tool-group">
+        <button className="tool primary" onClick={()=>openInput.current?.click()}><Upload size={14}/> Open PDF</button>
+        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy}><Files size={14}/> Merge PDFs</button>
+        <input ref={openInput} hidden type="file" accept=".pdf,application/pdf" onChange={e=>{const f=e.target.files?.[0];if(f)void openPdf(f);e.currentTarget.value="";}}/>
+        <input ref={mergeInput} hidden multiple type="file" accept=".pdf,application/pdf" onChange={e=>void merge(e.target.files)}/>
+      </div>
+      <div className="tool-group page-controls">
+        <button className="square" onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={!bytes||page<=1}><ChevronLeft size={17}/></button>
+        <span>{bytes?`Page ${page} of ${pages}`:"No document"}</span>
+        <button className="square" onClick={()=>setPage(p=>Math.min(pages,p+1))} disabled={!bytes||page>=pages}><ChevronRight size={17}/></button>
+      </div>
+      <div className="tool-group">
+        <button className="square" onClick={()=>setZoom(z=>Math.max(.55,z-.15))} disabled={!bytes}><ZoomOut size={15}/></button><small>{Math.round(zoom*100)}%</small>
+        <button className="square" onClick={()=>setZoom(z=>Math.min(2.1,z+.15))} disabled={!bytes}><ZoomIn size={15}/></button>
+        <button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy}><ArrowDownToLine size={14}/> Download PDF</button>
+      </div>
+    </nav>
+    {notice&&<div className={`pdf-alert ${notice.error?"is-error":"is-ok"}`}>{notice.error?<AlertCircle size={14}/>:<Check size={14}/>} {notice.text}<button onClick={()=>setNotice(null)}>×</button></div>}
+    <main className="pdf-main">
+      <aside className="pdf-tools">
+        <div className="tool-title">PAGE ORGANIZATION</div>
+        <button onClick={()=>void movePage(-1)} disabled={!bytes||page<=1||busy}><ArrowLeft size={15}/> Move earlier</button>
+        <button onClick={()=>void movePage(1)} disabled={!bytes||page>=pages||busy}><ChevronRight size={15}/> Move later</button>
+        <button onClick={()=>void rotate(-90)} disabled={!bytes||busy}><RotateCcw size={15}/> Rotate left</button>
+        <button onClick={()=>void rotate(90)} disabled={!bytes||busy}><RotateCw size={15}/> Rotate right</button>
+        <button onClick={()=>void splitPage()} disabled={!bytes||busy}><Scissors size={15}/> Extract this page</button>
+        <button className="remove" onClick={()=>void removePage()} disabled={!bytes||pages<=1||busy}><Trash2 size={15}/> Delete this page</button>
+        <div className="tool-title content-title">TEXT & CONTENT</div>
+        <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract page text</button>
+        <div className="pdf-privacy"><Check size={14}/><b>Local processing</b><p>These tools process your file in this browser session. They do not upload it to a Mail-a-PDF server.</p></div>
+        <p className="pdf-caution">Keep your original document until you have checked the exported copy.</p>
+      </aside>
+      <section className="pdf-stage">
+        {!bytes?<div className="pdf-empty"><div><FilePlus2 size={30}/></div><h1>Your document workspace</h1><p>Open a PDF to view it, rearrange pages, combine files, extract text, and prepare a final document.</p><button onClick={()=>openInput.current?.click()}><Upload size={15}/> Choose a PDF</button><small>PDF files up to 100 MB · Processed in your browser</small></div>
+        :<div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
+        {textOpen&&<div className="pdf-extracted"><div><span><b>Extracted text</b><small>Text available on the selected page</small></span><span><button onClick={()=>void navigator.clipboard.writeText(text).then(()=>setNotice({text:"Text copied to clipboard."}))}><Copy size={13}/> Copy</button><button onClick={()=>setTextOpen(false)}>×</button></span></div><textarea readOnly value={text}/></div>}
+      </section>
+    </main>
+    <footer className="pdf-foot"><span><i/> {bytes?"DOCUMENT LOADED":"READY"}</span><span>{bytes?`${pages} pages · ${(bytes.byteLength/1048576).toFixed(2)} MB`:"Open a PDF to begin"}</span><span>MAIL-A-PDF</span></footer>
+  </div>;
+}
