@@ -88,6 +88,8 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
     if (mode === pdfjs.AnnotationEditorType.STAMP && pendingStampPicker) createStampPicker();
   });
 
+  eventBus.on("updatefindmatchescount", ({ matchesCount }: { matchesCount: { current: number; total: number } }) => options.onSearchResults?.(matchesCount));
+
   const task = pdfjs.getDocument({ data: new Uint8Array(options.bytes), enableXfa: true });
   try {
     const document = await task.promise;
@@ -104,6 +106,24 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
       setTool,
       undo: () => uiManager?.undo?.(),
       redo: () => uiManager?.redo?.(),
+      find: (query, settings = {}) => {
+        currentQuery = query;
+        eventBus.dispatch("find", {
+          source: viewer, type: "", query,
+          caseSensitive: settings.caseSensitive ?? false,
+          entireWord: settings.entireWord ?? false,
+          highlightAll: settings.highlightAll ?? true,
+          findPrevious: false, matchDiacritics: false,
+        });
+      },
+      findNext: (backward = false) => {
+        if (!currentQuery) return;
+        eventBus.dispatch("find", {
+          source: viewer, type: "again", query: currentQuery,
+          caseSensitive: false, entireWord: false, highlightAll: true,
+          findPrevious: backward, matchDiacritics: false,
+        });
+      },
       save: async () => {
         uiManager?.commitOrRemove?.();
         return document.annotationStorage.size > 0 ? document.saveDocument() : document.getData();
