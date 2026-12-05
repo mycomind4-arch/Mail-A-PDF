@@ -44,7 +44,7 @@ The package must not import React, TanStack Router, app routes, app CSS, mailing
 
 ## Development and distribution
 
-The package is currently consumed from this repository as a local file dependency. It is not published to npm yet. The public API and browser adapter should be tested from an independent example consumer before publishing a versioned release.
+The package is consumed as a local npm workspace. Its build emits JavaScript and declaration files to dist/. It remains private until its API and compatibility are proven from an independent example consumer; then it can be released as a versioned package.
 
 ## License and provenance
 
