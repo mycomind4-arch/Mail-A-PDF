@@ -4,8 +4,21 @@ import { PDFViewer, EventBus, PDFLinkService, PDFFindController, LinkTarget } fr
 import "pdfjs-dist/web/pdf_viewer.css";
 
 export type PdfAnnotationTool = "select" | "highlight" | "text" | "ink" | "stamp";
-export interface PdfViewerMountOptions { container: HTMLDivElement; viewerElement: HTMLDivElement; bytes: Uint8Array; onChange?: () => void; onError?: (error: Error) => void; }
-export interface PdfViewerController { readonly pageCount: number; setTool(tool: PdfAnnotationTool): void; undo(): void; redo(): void; save(): Promise<Uint8Array>; destroy(): Promise<void>; }
+export interface PdfViewerMountOptions {
+  container: HTMLDivElement;
+  viewerElement: HTMLDivElement;
+  bytes: Uint8Array;
+  onChange?: () => void;
+  onError?: (error: Error) => void;
+}
+export interface PdfViewerController {
+  readonly pageCount: number;
+  setTool(tool: PdfAnnotationTool): void;
+  undo(): void;
+  redo(): void;
+  save(): Promise<Uint8Array>;
+  destroy(): Promise<void>;
+}
 
 const TOOL_MODE: Record<PdfAnnotationTool, number> = {
   select: pdfjs.AnnotationEditorType.NONE,
@@ -22,28 +35,65 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
   const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
   const findController = new PDFFindController({ eventBus, linkService });
   const viewer = new PDFViewer({
-    container: options.container, viewer: options.viewerElement, eventBus, linkService, findController,
-    textLayerMode: 1, annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS,
-    annotationEditorMode: pdfjs.AnnotationEditorType.NONE, enablePrintAutoRotate: true,
+    container: options.container,
+    viewer: options.viewerElement,
+    eventBus,
+    linkService,
+    findController,
+    textLayerMode: 1,
+    annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS,
+    annotationEditorMode: pdfjs.AnnotationEditorType.NONE,
+    enablePrintAutoRotate: true,
   });
   linkService.setViewer(viewer);
+
   let uiManager: any = null;
   let selectedTool: PdfAnnotationTool = "select";
+  let pendingStampPicker = false;
   let destroyed = false;
+
+  function createStampPicker() {
+    pendingStampPicker = false;
+    eventBus.dispatch("switchannotationeditorparams", {
+      source: viewer,
+      type: pdfjs.AnnotationEditorParamsType.CREATE,
+      value: null,
+    });
+  }
+
   function setTool(tool: PdfAnnotationTool) {
     selectedTool = tool;
     if (!uiManager || destroyed) return;
-    try { (viewer as any).annotationEditorMode = { mode: TOOL_MODE[tool] }; }
-    } catch (error) { options.onError?.(error instanceof Error ? error : new Error("Could not switch annotation tool.")); }
+    try {
+      const alreadyStamp = tool === "stamp" &&
+        (viewer as any).annotationEditorMode === pdfjs.AnnotationEditorType.STAMP;
+      if (tool === "stamp") pendingStampPicker = !alreadyStamp;
+      (viewer as any).annotationEditorMode = { mode: TOOL_MODE[tool] };
+      if (alreadyStamp) createStampPicker();
+    } catch (error) {
+      options.onError?.(error instanceof Error ? error : new Error("Could not switch annotation tool."));
+    }
   }
-  eventBus.on("annotationeditoruimanager", ({ uiManager: manager }: { uiManager: unknown }) => { uiManager = manager; setTool(selectedTool); });\n  eventBus.on("annotationeditormodechanged", ({ mode }: { mode: number }) => {\n    if (mode === pdfjs.AnnotationEditorType.STAMP && pendingStampPicker) {\n      pendingStampPicker = false;\n      eventBus.dispatch("switchannotationeditorparams", { source: viewer, type: pdfjs.AnnotationEditorParamsType.CREATE, value: null });\n    }\n  });
+
+  eventBus.on("annotationeditoruimanager", ({ uiManager: manager }: { uiManager: unknown }) => {
+    uiManager = manager;
+    setTool(selectedTool);
+  });
+  eventBus.on("annotationeditormodechanged", ({ mode }: { mode: number }) => {
+    if (mode === pdfjs.AnnotationEditorType.STAMP && pendingStampPicker) createStampPicker();
+  });
+
   const task = pdfjs.getDocument({ data: new Uint8Array(options.bytes), enableXfa: true });
   try {
     const document = await task.promise;
-    if (destroyed) { await task.destroy(); throw new Error("PDF viewer was closed while loading."); }
+    if (destroyed) {
+      await task.destroy();
+      throw new Error("PDF viewer was closed while loading.");
+    }
     viewer.setDocument(document);
     linkService.setDocument(document, null);
     (document.annotationStorage as unknown as { onSetModified: () => void }).onSetModified = () => options.onChange?.();
+
     return {
       pageCount: document.numPages,
       setTool,
