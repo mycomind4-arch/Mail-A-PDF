@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Highlighter, LoaderCircle, PenLine, Redo2, Save, Type, Undo2 } from "lucide-react";
+import { Check, Highlighter, ImagePlus, LoaderCircle, PenLine, Redo2, Save, Type, Undo2 } from "lucide-react";
 import { mountPdfViewer, type PdfAnnotationTool, type PdfViewerController } from "@mailapdf/pdf-engine/viewer";
 import "./AdvancedPdfEditor.css";
 type Props = { bytes: Uint8Array; name: string; onSave: (bytes: Uint8Array) => void };
 const tools: { id: PdfAnnotationTool; label: string; icon: typeof Highlighter }[] = [
  {id:"select",label:"Select",icon:Check},{id:"highlight",label:"Highlight",icon:Highlighter},
- {id:"text",label:"Add text",icon:Type},{id:"ink",label:"Draw",icon:PenLine},{id:"stamp",label:"Add image",icon:Save},
+ {id:"text",label:"Add text",icon:Type},{id:"ink",label:"Draw",icon:PenLine},{id:"stamp",label:"Add image",icon:ImagePlus},
 ];
 export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
  const container=useRef<HTMLDivElement>(null), viewer=useRef<HTMLDivElement>(null);
