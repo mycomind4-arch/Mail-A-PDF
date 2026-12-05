@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { deletePages, extractPageText, extractPages, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, movePage as movePdfPage, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
+import type { PdfFormField } from "@mailapdf/pdf-engine";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
@@ -129,6 +129,7 @@ function PdfWorkspace() {
       if (file.size > 100 * 1024 * 1024) throw new Error("Maximum file size is 100 MB.");
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Choose a PDF file.");
       const data = new Uint8Array(await file.arrayBuffer());
+      const { pageCount, inspectFormFields } = await import("@mailapdf/pdf-engine");
       const count = await pageCount(data);
       if (!count) throw new Error("This PDF has no pages.");
       const detected = await inspectFormFields(data);
@@ -164,6 +165,7 @@ function PdfWorkspace() {
   },[bytes,page,zoom]);
 
   async function apply(next: Uint8Array, message: string, nextPage = page) {
+    const { pageCount, inspectFormFields } = await import("@mailapdf/pdf-engine");
     const count = await pageCount(next);
     const detected = await inspectFormFields(next);
     setFormFields(detected);
@@ -180,6 +182,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
+      const { rotatePages } = await import("@mailapdf/pdf-engine");
       const next = await rotatePages(bytes, [page - 1], direction);
       await apply(next, "Page rotated.");
     } catch (e) {
@@ -192,6 +195,7 @@ function PdfWorkspace() {
     if (pages <= 1) { setNotice({ error: true, text: "A PDF must contain at least one page." }); return; }
     setBusy(true);
     try {
+      const { deletePages } = await import("@mailapdf/pdf-engine");
       const next = await deletePages(bytes, [page - 1]);
       await apply(next, "Page removed.", Math.min(page, pages - 1));
     } catch (e) {
@@ -205,6 +209,7 @@ function PdfWorkspace() {
     if (!files?.length) return;
     setBusy(true);
     try {
+      const { mergePdfs } = await import("@mailapdf/pdf-engine");
       const incoming = await Promise.all(Array.from(files).map(async (file) => new Uint8Array(await file.arrayBuffer())));
       const documents = bytes ? [bytes, ...incoming] : incoming;
       const output = await mergePdfs(documents);
@@ -222,6 +227,7 @@ function PdfWorkspace() {
     if (!files?.length) return;
     setBusy(true);
     try {
+      const { imagesToPdf: convertImagesToPdf } = await import("@mailapdf/pdf-engine");
       const imageFiles = Array.from(files);
       const inputs = await Promise.all(imageFiles.map(async (file) => ({
         name: file.name,
@@ -229,10 +235,8 @@ function PdfWorkspace() {
         bytes: new Uint8Array(await file.arrayBuffer()),
       })));
       const output = await convertImagesToPdf(inputs);
-      const count = await pageCount(output);
-      setBytes(output); setName("images-converted.pdf"); setPages(count); setPage(1);
-      setFormFields([]); setFormValues({}); setDirty(true); setText(""); setTextOpen(false);
-      setNotice({ text: `Converted ${imageFiles.length} image(s) into a PDF. Download to save the new document.` });
+      await apply(output, `Converted ${imageFiles.length} image(s) into a PDF.`, 1);
+      setName("images-converted.pdf");
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not convert these images." });
     } finally {
@@ -245,6 +249,7 @@ function PdfWorkspace() {
     if (!bytes || from < 0 || to < 0 || from >= pages || to >= pages || from === to) return;
     setBusy(true);
     try {
+      const { movePage: movePdfPage } = await import("@mailapdf/pdf-engine");
       const next = await movePdfPage(bytes, from, to);
       await apply(next, "Page order updated.", to + 1);
     } catch (e) {
@@ -256,6 +261,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
+      const { extractPages } = await import("@mailapdf/pdf-engine");
       const extracted = await extractPages(bytes, [page - 1]);
       savePdf(extracted, `${name.replace(/\.pdf$/i, "")}-page-${page}.pdf`);
       setNotice({ text: `Downloaded page ${page} separately.` });
@@ -267,6 +273,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
+      const { extractPageText } = await import("@mailapdf/pdf-engine");
       const result = await extractPageText(bytes, page - 1, { workerSrc: workerUrl, assetsBaseUrl: "/pdfjs/" });
       setText(result || "No selectable text found. This page may be a scan and require OCR.");
       setTextOpen(true);
@@ -279,6 +286,7 @@ function PdfWorkspace() {
     if (!bytes) return;
     setBusy(true);
     try {
+      const { fillFormFields } = await import("@mailapdf/pdf-engine");
       await apply(await fillFormFields(bytes, formValues), "Form values applied to the PDF.");
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not apply these form values." });
@@ -290,6 +298,7 @@ function PdfWorkspace() {
     setBusy(true);
     setNotice({ text: "Preparing page image for OCR…" });
     try {
+      const { ocrPageText } = await import("@mailapdf/pdf-engine");
       const result = await ocrPageText(bytes, page - 1, { workerSrc: workerUrl, assetsBaseUrl: "/pdfjs/", language: "eng", scale: 2 });
       setText(result || "OCR did not detect readable text on this page.");
       setTextOpen(true);
