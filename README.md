@@ -18,7 +18,7 @@ The first priority is making document preparation genuinely useful before connec
 - Extract selectable text from a page.
 - Run on-demand OCR on scanned pages and review recognized text.
 - Detect and fill standard AcroForm text fields, checkboxes, dropdowns, and radio groups.
-- Annotate PDFs with PDF.js native text highlights, free text, freehand ink, and image stamps; undo/redo and serialize annotations into the PDF.
+- PDF.js native annotation editor integration for text highlights, free text, freehand ink, and image stamps. The toolbar and save integration are wired; real-browser verification is still required.
 - Export the modified PDF.
 
 ### Not yet implemented
