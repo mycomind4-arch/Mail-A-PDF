@@ -29,6 +29,26 @@ await controller.destroy();
 
 The adapter uses Mozilla PDF.js's viewer, native annotation editor, and find controller. The consuming application owns its toolbar, dialogs, layout, and save destination. The application supplies the PDF.js worker URL and imports `pdfjs-dist/web/pdf_viewer.css`. It must provide a scrollable container and a child element with the `pdfViewer` class. This keeps bundler-specific worker resolution and presentation CSS outside the engine package.
 
+## Other document operations
+
+```ts
+import {
+  inspectFormFields,
+  fillFormFields,
+  imagesToPdf,
+  extractPageText,
+  ocrPageText,
+} from "@mailapdf/pdf-engine";
+
+const fields = await inspectFormFields(pdfBytes);
+const filled = await fillFormFields(pdfBytes, { "contact.name": "Taylor" });
+const imagePdf = await imagesToPdf([{ name: "scan.png", type: "image/png", bytes: pngBytes }]);
+const text = await extractPageText(pdfBytes, 0, pdfWorkerUrl);
+const recognized = await ocrPageText(pdfBytes, 0, { workerSrc: pdfWorkerUrl, language: "eng" });
+```
+
+Form filling, image conversion, text extraction and OCR accept byte arrays and return data without depending on the Mail-a-PDF React UI. OCR requires a browser canvas and a configured PDF.js worker URL.
+
 ## Page-operation usage
 
 ```ts
