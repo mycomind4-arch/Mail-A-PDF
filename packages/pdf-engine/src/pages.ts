@@ -384,8 +384,13 @@ export async function splitPages(bytes: Uint8Array, onProgress?: (done: number, 
 }
 
 /** Merge multiple PDF documents in order, preserving supported page structures and form fields. */
-export async function mergePdfs(documents: readonly Uint8Array[]): Promise<Uint8Array> {
+export type MergePdfsOptions = { maxTotalBytes?: number };
+
+export async function mergePdfs(documents: readonly Uint8Array[], options: MergePdfsOptions = {}): Promise<Uint8Array> {
   if (documents.length === 0) throw new Error("Choose at least one PDF to merge.");
+  const maxTotalBytes = options.maxTotalBytes ?? 100 * 1024 * 1024;
+  const totalBytes = documents.reduce((total, document) => total + document.byteLength, 0);
+  if (totalBytes > maxTotalBytes) throw new Error("The combined PDFs exceed the 100 MB workspace limit.");
   let output = new Uint8Array(documents[0]);
   for (const incoming of documents.slice(1)) output = await insertPdf(output, incoming);
   return output;
