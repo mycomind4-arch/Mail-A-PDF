@@ -37,6 +37,7 @@ See [PDF capability plan](docs/PDF-CAPABILITY-PLAN.md) for the roadmap, engine c
 - React + TypeScript
 - Reusable engine package at `packages/pdf-engine` for page operations, forms, image conversion, text extraction, OCR, and export
 - PDF.js for rendering, thumbnails, text extraction, OCR rasterization, full-document search, and the native annotation editor
+- Build hooks copy PDF.js CMaps, standard fonts, WASM decoders, ICC profiles, and viewer images into `public/pdfjs/`
 - pdf-lib for structural document changes and image-to-PDF generation inside the engine
 - Tesseract.js for optional, on-demand OCR inside the engine
 - Browser-local processing by default
