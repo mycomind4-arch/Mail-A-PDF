@@ -5,7 +5,10 @@ A reusable, browser-first PDF engine. Mail-a-PDF is its first consumer; the pack
 ## Current public API
 
 - Page operations: count, delete, rotate, move, reorder, insert blank pages, insert another PDF, extract pages, split pages.
-- Native PDF.js viewer adapter: render a document and expose annotation tools, undo/redo, text search, and serialization.\n- AcroForm inspection and filling for standard text, checkbox, dropdown, and radio fields.\n- PNG/JPEG to multi-page PDF conversion.\n- Selectable text extraction and on-demand local OCR.
+- Native PDF.js viewer adapter: render a document and expose annotation tools, undo/redo, text search, and serialization.
+- AcroForm inspection and filling for standard text, checkbox, dropdown, and radio fields.
+- PNG/JPEG to multi-page PDF conversion.
+- Selectable text extraction and on-demand local OCR.
 
 ## Annotation viewer
 
