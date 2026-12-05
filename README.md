@@ -65,7 +65,7 @@ npm run typecheck
 - This is not yet a secure document vault or persistent cloud storage service.
 - Do not claim a file is encrypted at rest or stored securely unless that capability is implemented and verified.
 - PDF active content, attachments, signatures, encryption, malformed files, and embedded objects require explicit handling before server-side processing or mailing.
-- Scanned pages can be OCRed on demand; OCR output is text for review and is not yet embedded as a searchable text layer. OCR may be inaccurate.
+- Scanned pages can be OCRed on demand; OCR output is text for review and is not yet embedded as a searchable text layer. OCR may be inaccurate. Tesseract worker/model assets can be self-hosted for offline deployments; document bytes remain in the browser.
 - Image conversion currently supports PNG and JPEG inputs.
 - Editing existing page text in-place, redaction, digital-signature validation, and PDF/A conformance are not implemented.
 
