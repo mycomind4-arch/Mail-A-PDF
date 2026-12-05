@@ -119,7 +119,9 @@ function PdfWorkspace() {
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1.05);
   const [busy, setBusy] = useState(false);
-  const [dirty, setDirty] = useState(false);\n  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [annotationDirty, setAnnotationDirty] = useState(false);
   const [notice, setNotice] = useState<{error?:boolean;text:string}|null>(null);
   const [text, setText] = useState("");
   const [textOpen, setTextOpen] = useState(false);
@@ -361,37 +363,37 @@ function PdfWorkspace() {
     </header>
     <nav className="pdf-toolbar">
       <div className="tool-group">
-        <button className="tool primary" onClick={()=>openInput.current?.click()}><Upload size={14}/> Open PDF</button>
-        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy}><Files size={14}/> Merge PDFs</button>
-        <button className="tool" onClick={()=>imageInput.current?.click()} disabled={busy}><ImagePlus size={14}/> Images to PDF</button>
+        <button className="tool primary" onClick={()=>openInput.current?.click()} disabled={advancedOpen||busy}><Upload size={14}/> Open PDF</button>
+        <button className="tool" onClick={()=>mergeInput.current?.click()} disabled={busy||advancedOpen}><Files size={14}/> Merge PDFs</button>
+        <button className="tool" onClick={()=>imageInput.current?.click()} disabled={busy||advancedOpen}><ImagePlus size={14}/> Images to PDF</button>
         <input ref={openInput} hidden type="file" accept=".pdf,application/pdf" onChange={e=>{const f=e.target.files?.[0];if(f)void openPdf(f);e.currentTarget.value="";}}/>
         <input ref={mergeInput} hidden multiple type="file" accept=".pdf,application/pdf" onChange={e=>void merge(e.target.files)}/>
         <input ref={imageInput} hidden multiple type="file" accept="image/png,image/jpeg" onChange={e=>void imagesToPdf(e.target.files)}/>
       </div>
       <div className="tool-group page-controls">
-        <button className="square" onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={!bytes||page<=1}><ChevronLeft size={17}/></button>
+        <button className="square" onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={!bytes||page<=1||advancedOpen}><ChevronLeft size={17}/></button>
         <span>{bytes?`Page ${page} of ${pages}`:"No document"}</span>
-        <button className="square" onClick={()=>setPage(p=>Math.min(pages,p+1))} disabled={!bytes||page>=pages}><ChevronRight size={17}/></button>
+        <button className="square" onClick={()=>setPage(p=>Math.min(pages,p+1))} disabled={!bytes||page>=pages||advancedOpen}><ChevronRight size={17}/></button>
       </div>
       <div className="tool-group">
         <button className="square" onClick={()=>setZoom(z=>Math.max(.55,z-.15))} disabled={!bytes}><ZoomOut size={15}/></button><small>{Math.round(zoom*100)}%</small>
         <button className="square" onClick={()=>setZoom(z=>Math.min(2.1,z+.15))} disabled={!bytes}><ZoomIn size={15}/></button>
-        <button className="tool" onClick={()=>setAdvancedOpen(v=>!v)} disabled={!bytes||busy}><Highlighter size={14}/>{advancedOpen?"Close annotator":"Annotate PDF"}</button><button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy}><ArrowDownToLine size={14}/> Download PDF</button>
+        <button className="tool" onClick={()=>{if(advancedOpen&&annotationDirty&&!window.confirm("You have unsaved annotations. Close the annotator and discard them?"))return;setAdvancedOpen(v=>!v);}} disabled={!bytes||busy}><Highlighter size={14}/>{advancedOpen?"Close annotator":"Annotate PDF"}</button><button className="tool export" onClick={()=>void exportPdf()} disabled={!bytes||busy||advancedOpen}><ArrowDownToLine size={14}/> Download PDF</button>
       </div>
     </nav>
     {notice&&<div className={`pdf-alert ${notice.error?"is-error":"is-ok"}`}>{notice.error?<AlertCircle size={14}/>:<Check size={14}/>} {notice.text}<button onClick={()=>setNotice(null)}>×</button></div>}
     <main className="pdf-main">
       <aside className="pdf-tools">
         <div className="tool-title">PAGE ORGANIZATION</div>
-        <button onClick={()=>void movePage(-1)} disabled={!bytes||page<=1||busy}><ArrowLeft size={15}/> Move earlier</button>
-        <button onClick={()=>void movePage(1)} disabled={!bytes||page>=pages||busy}><ChevronRight size={15}/> Move later</button>
-        <button onClick={()=>void rotate(-90)} disabled={!bytes||busy}><RotateCcw size={15}/> Rotate left</button>
-        <button onClick={()=>void rotate(90)} disabled={!bytes||busy}><RotateCw size={15}/> Rotate right</button>
-        <button onClick={()=>void splitPage()} disabled={!bytes||busy}><Scissors size={15}/> Extract this page</button>
-        <button className="remove" onClick={()=>void removePage()} disabled={!bytes||pages<=1||busy}><Trash2 size={15}/> Delete this page</button>
+        <button onClick={()=>void movePage(-1)} disabled={!bytes||page<=1||busy||advancedOpen}><ArrowLeft size={15}/> Move earlier</button>
+        <button onClick={()=>void movePage(1)} disabled={!bytes||page>=pages||busy||advancedOpen}><ChevronRight size={15}/> Move later</button>
+        <button onClick={()=>void rotate(-90)} disabled={!bytes||busy||advancedOpen}><RotateCcw size={15}/> Rotate left</button>
+        <button onClick={()=>void rotate(90)} disabled={!bytes||busy||advancedOpen}><RotateCw size={15}/> Rotate right</button>
+        <button onClick={()=>void splitPage()} disabled={!bytes||busy||advancedOpen}><Scissors size={15}/> Extract this page</button>
+        <button className="remove" onClick={()=>void removePage()} disabled={!bytes||pages<=1||busy||advancedOpen}><Trash2 size={15}/> Delete this page</button>
         <div className="tool-title content-title">TEXT & CONTENT</div>
-        <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract selectable text</button>
-        <button onClick={()=>void runOcr()} disabled={!bytes||busy}><FileText size={15}/> OCR scanned page</button>
+        <button onClick={()=>void extractText()} disabled={!bytes||busy||advancedOpen}><FileText size={15}/> Extract selectable text</button>
+        <button onClick={()=>void runOcr()} disabled={!bytes||busy||advancedOpen}><FileText size={15}/> OCR scanned page</button>
         {formFields.length > 0 && <div className="pdf-form-editor">
           <div className="tool-title content-title">FILLABLE PDF FIELDS</div>
           <p className="pdf-form-help">Detected {formFields.length} field(s). Changes are applied to the PDF when you choose Apply fields.</p>
@@ -409,7 +411,7 @@ function PdfWorkspace() {
       </aside>
       <section className="pdf-stage">
         {!bytes?<div className="pdf-empty"><div><FilePlus2 size={30}/></div><h1>Your document workspace</h1><p>Open a PDF to view it, rearrange pages, combine files, extract text, and prepare a final document.</p><button onClick={()=>openInput.current?.click()}><Upload size={15}/> Choose a PDF</button><small>PDF files up to 100 MB · Processed in your browser</small></div>
-        : advancedOpen ? <AdvancedPdfEditor bytes={bytes} name={name} onSave={(next)=>{setBytes(next);setDirty(true);setNotice({text:"Annotations saved into the PDF. Download the document to keep the changes."});}}/> : <div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
+        : advancedOpen ? <AdvancedPdfEditor bytes={bytes} name={name} onDirtyChange={setAnnotationDirty} onSave={(next)=>{setBytes(next);setDirty(true);setAnnotationDirty(false);setNotice({text:"Annotations saved into the PDF. Close the annotator to continue editing pages or download."});}}/> : <div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
         {textOpen&&<div className="pdf-extracted"><div><span><b>Extracted text</b><small>Text available on the selected page</small></span><span><button onClick={()=>void navigator.clipboard.writeText(text).then(()=>setNotice({text:"Text copied to clipboard."}))}><Copy size={13}/> Copy</button><button onClick={()=>setTextOpen(false)}>×</button></span></div><textarea readOnly value={text}/></div>}
       </section>
     </main>
