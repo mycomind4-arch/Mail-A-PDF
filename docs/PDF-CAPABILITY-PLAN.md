@@ -8,19 +8,19 @@ Mail-a-PDF should be a dependable document workspace, not a thin upload form. Ke
 
 | Capability | Status | Engine |
 |---|---|---|
-| Open local PDF | Implemented | Browser File API + pdf-lib |
+| Open local PDF | Implemented | Browser File API + reusable engine validation |
 | Render pages / zoom / navigation | Implemented | PDF.js |
 | Lazy page thumbnails | Implemented | PDF.js + IntersectionObserver |
-| Drag-and-drop page reorder | Implemented | React UI + pdf-lib page operation |
-| Merge PDFs | Implemented | pdf-lib + adapted Leafline page operations |
-| Rotate pages | Implemented | pdf-lib |
-| Delete pages | Implemented | pdf-lib + adapted Leafline page operations |
-| Extract individual pages | Implemented | pdf-lib + adapted Leafline page operations |
-| Convert PNG/JPEG images to PDF | Implemented | pdf-lib |
-| Extract selectable text | Implemented | PDF.js |
-| OCR scanned page for text review | Implemented | PDF.js + Tesseract.js |
-| Fill standard AcroForm text, checkbox, dropdown, radio fields | Basic support | pdf-lib |
-| Export modified PDF | Implemented | pdf-lib |
+| Drag-and-drop page reorder | Implemented | React UI + reusable engine page operations |
+| Merge PDFs | Implemented | Reusable engine (pdf-lib + adapted Leafline page operations) |
+| Rotate pages | Implemented | Reusable engine page operations |
+| Delete pages | Implemented | Reusable engine page operations |
+| Extract individual pages | Implemented | Reusable engine page operations |
+| Convert PNG/JPEG images to PDF | Implemented | Reusable engine image converter (pdf-lib) |
+| Extract selectable text | Implemented | Reusable engine text adapter (PDF.js) |
+| OCR scanned page for text review | Implemented | Reusable engine OCR adapter (PDF.js + Tesseract.js) |
+| Fill standard AcroForm text, checkbox, dropdown, radio fields | Basic support | Reusable engine form adapter (pdf-lib) |
+| Export modified PDF | Implemented | Download exact edited PDF bytes |
 | Radio groups, XFA and advanced forms | Planned | Dedicated implementation and fixtures |
 | Flatten form fields | Planned | pdf-lib, with appearance verification |
 | PDF annotation editor (highlight, free text, ink, stamp/image) | Implemented; browser verification pending | PDF.js native annotation editor through reusable engine adapter |
