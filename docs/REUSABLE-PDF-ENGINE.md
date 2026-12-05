@@ -88,7 +88,7 @@ Do not create a separate repository prematurely. The package boundary is what ma
 
 ## Verification status and next steps
 
-The package now contains regression tests for page operations, AcroForm inspection/filling and image conversion validation. The root test, build and typecheck commands build the engine package first.
+The package now contains 13 regression tests covering page operations, AcroForm inspection/filling and image conversion validation. The latest GitHub Actions verification passed dependency installation, all 13 tests, production build, and TypeScript checks: https://github.com/mycomind4-arch/Mail-A-PDF/actions/runs/47476596671. The root test, build and typecheck commands build the engine package first.
 
 The annotation editor, text search, OCR and PDF.js runtime-asset integration still need real-browser verification. The next quality gate is a Playwright smoke suite and a minimal second consumer application.
 
