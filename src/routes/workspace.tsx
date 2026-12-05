@@ -17,6 +17,23 @@ function savePdf(bytes: Uint8Array, name: string) {
   URL.revokeObjectURL(url);
 }
 
+
+type FormFieldInfo = { name: string; kind: "text" | "checkbox" | "dropdown" | "unsupported"; value: string; options: string[] };
+
+async function inspectFormFields(data: Uint8Array): Promise<FormFieldInfo[]> {
+  const { PDFDocument } = await import("pdf-lib");
+  const doc = await PDFDocument.load(data, { updateMetadata: false });
+  const form = doc.getForm();
+  return form.getFields().map((field) => {
+    const name = field.getName();
+    const kind = field.constructor.name;
+    if (kind === "PDFTextField") return { name, kind: "text" as const, value: (field as any).getText() ?? "", options: [] };
+    if (kind === "PDFCheckBox") return { name, kind: "checkbox" as const, value: (field as any).isChecked() ? "true" : "false", options: [] };
+    if (kind === "PDFDropdown") return { name, kind: "dropdown" as const, value: ((field as any).getSelected?.() ?? [])[0] ?? "", options: (field as any).getOptions() ?? [] };
+    return { name, kind: "unsupported" as const, value: "", options: [] };
+  });
+}
+
 function PdfWorkspace() {
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [name, setName] = useState("Untitled document.pdf");
@@ -27,7 +44,7 @@ function PdfWorkspace() {
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<{error?:boolean;text:string}|null>(null);
   const [text, setText] = useState("");
-  const [textOpen, setTextOpen] = useState(false);
+  const [textOpen, setTextOpen] = useState(false);\n  const [formFields, setFormFields] = useState<FormFieldInfo[]>([]);\n  const [formValues, setFormValues] = useState<Record<string, string>>({});
   const canvas = useRef<HTMLCanvasElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
   const mergeInput = useRef<HTMLInputElement>(null);
@@ -41,6 +58,9 @@ function PdfWorkspace() {
       const { PDFDocument } = await import("pdf-lib");
       const doc = await PDFDocument.load(data, { updateMetadata:false });
       if (!doc.getPageCount()) throw new Error("This PDF has no pages.");
+      const detected = await inspectFormFields(data);
+      setFormFields(detected);
+      setFormValues(Object.fromEntries(detected.filter(x => x.kind !== "unsupported").map(x => [x.name, x.value])));
       setBytes(data); setName(file.name); setPages(doc.getPageCount()); setPage(1); setDirty(false); setText(""); setTextOpen(false);
       setNotice({text:`Opened ${file.name} · ${doc.getPageCount()} pages`});
     } catch(e) { setNotice({error:true,text:e instanceof Error?e.message:"Unable to open this PDF."}); }
@@ -108,6 +128,26 @@ function PdfWorkspace() {
     try{const pdfjs=await import("pdfjs-dist");pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await task.destroy();}
     catch{setNotice({error:true,text:"Text extraction failed."});}finally{setBusy(false);}
   }
+  async function applyFormValues() {
+    if (!bytes) return;
+    setBusy(true);
+    try {
+      const { PDFDocument } = await import("pdf-lib");
+      const doc = await PDFDocument.load(bytes);
+      const form = doc.getForm();
+      for (const field of formFields) {
+        if (field.kind === "unsupported") continue;
+        const value = formValues[field.name] ?? "";
+        if (field.kind === "text") form.getTextField(field.name).setText(value);
+        else if (field.kind === "checkbox") value === "true" ? form.getCheckBox(field.name).check() : form.getCheckBox(field.name).uncheck();
+        else if (field.kind === "dropdown" && value) form.getDropdown(field.name).select(value);
+      }
+      await apply(await doc.save(), "Form values applied to the PDF.");
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not apply these form values." });
+    } finally { setBusy(false); }
+  }
+
   async function exportPdf() {
     if(!bytes)return;setBusy(true);
     try{const {PDFDocument}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);savePdf(await doc.save(),name.toLowerCase().endsWith(".pdf")?name:`${name}.pdf`);setNotice({text:"Edited PDF downloaded. Keep your original until you verify the export."});}
@@ -150,6 +190,18 @@ function PdfWorkspace() {
         <button className="remove" onClick={()=>void removePage()} disabled={!bytes||pages<=1||busy}><Trash2 size={15}/> Delete this page</button>
         <div className="tool-title content-title">TEXT & CONTENT</div>
         <button onClick={()=>void extractText()} disabled={!bytes||busy}><FileText size={15}/> Extract page text</button>
+        {formFields.length > 0 && <div className="pdf-form-editor">
+          <div className="tool-title content-title">FILLABLE PDF FIELDS</div>
+          <p className="pdf-form-help">Detected {formFields.length} field(s). Changes are applied to the PDF when you choose Apply fields.</p>
+          {formFields.map(field => <label className="pdf-form-field" key={field.name}>
+            <span>{field.name}{field.kind === "unsupported" && <em> · unsupported</em>}</span>
+            {field.kind === "text" && <input value={formValues[field.name] ?? ""} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.value}))}/>}
+            {field.kind === "checkbox" && <input type="checkbox" checked={(formValues[field.name] ?? "false") === "true"} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.checked?"true":"false"}))}/>}
+            {field.kind === "dropdown" && <select value={formValues[field.name] ?? ""} onChange={e=>setFormValues(v=>({...v,[field.name]:e.target.value}))}><option value="">Select…</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select>}
+            {field.kind === "unsupported" && <small>Not editable in this workspace yet</small>}
+          </label>)}
+          <button className="pdf-form-apply" onClick={()=>void applyFormValues()} disabled={busy}>Apply fields</button>
+        </div>}
         <div className="pdf-privacy"><Check size={14}/><b>Local processing</b><p>These tools process your file in this browser session. They do not upload it to a Mail-a-PDF server.</p></div>
         <p className="pdf-caution">Keep your original document until you have checked the exported copy.</p>
       </aside>
