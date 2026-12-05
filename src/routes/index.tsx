@@ -244,7 +244,7 @@ function FinalCallout() {
         <div className="eyebrow"><span className="eyebrow-dot" /> READY WHEN YOU ARE</div>
         <h2>Let's get that document<br /><em>where it needs to go.</em></h2>
         <p>Mail-a-PDF is being rebuilt around a straightforward promise: prepare carefully, review completely, and send only with your approval.</p>
-        <a className="button button-dark" href="mailto:hello@mail-a-pdf.com?subject=Mail-a-PDF%20early%20access">Get launch updates <ArrowRight size={17} /></a>
+        <a className="button button-dark" href="#how-it-works">See how it works <ArrowRight size={17} /></a>
         <small className="final-note">The software is designed to be free to use. Printing and postage are separate real-world costs.</small>
       </div>
     </section>
