@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
 import { deletePages, extractPageText, extractPages, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, movePage as movePdfPage, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
+
+const AdvancedPdfEditor = lazy(() => import("../components/AdvancedPdfEditor").then((module) => ({ default: module.AdvancedPdfEditor })));
 
 export const Route = createFileRoute("/workspace")({
   head: () => ({ meta: [
@@ -360,7 +361,7 @@ function PdfWorkspace() {
       </aside>
       <section className="pdf-stage">
         {!bytes?<div className="pdf-empty"><div><FilePlus2 size={30}/></div><h1>Your document workspace</h1><p>Open a PDF to view it, rearrange pages, combine files, extract text, and prepare a final document.</p><button onClick={()=>openInput.current?.click()}><Upload size={15}/> Choose a PDF</button><small>PDF files up to 100 MB · Processed in your browser</small></div>
-        : advancedOpen ? <AdvancedPdfEditor bytes={bytes} name={name} onDirtyChange={setAnnotationDirty} onSave={(next)=>{setBytes(next);setDirty(true);setAnnotationDirty(false);setNotice({text:"Annotations saved into the PDF. Close the annotator to continue editing pages or download."});}}/> : <div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
+        : advancedOpen ? <Suspense fallback={<div className="advanced-pdf-loading">Loading advanced PDF editor…</div>}><AdvancedPdfEditor bytes={bytes} name={name} onDirtyChange={setAnnotationDirty} onSave={(next)=>{setBytes(next);setDirty(true);setAnnotationDirty(false);setNotice({text:"Annotations saved into the PDF. Close the annotator to continue editing pages or download."});}}/></Suspense> : <div className="pdf-preview">{busy&&<div className="pdf-busy"><LoaderCircle size={18}/> Working…</div>}<div className="pdf-paper"><canvas ref={canvas}/></div><small>{name} · Page {page} of {pages}</small></div>}
         {textOpen&&<div className="pdf-extracted"><div><span><b>Extracted text</b><small>Text available on the selected page</small></span><span><button onClick={()=>void navigator.clipboard.writeText(text).then(()=>setNotice({text:"Text copied to clipboard."}))}><Copy size={13}/> Copy</button><button onClick={()=>setTextOpen(false)}>×</button></span></div><textarea readOnly value={text}/></div>}
       </section>
     </main>
