@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
+import { extractPageText, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, ocrPageText, pageCount, type PdfFormField } from "@mailapdf/pdf-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
@@ -16,24 +17,6 @@ function savePdf(bytes: Uint8Array, name: string) {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click();
   URL.revokeObjectURL(url);
-}
-
-
-type FormFieldInfo = { name: string; kind: "text" | "checkbox" | "dropdown" | "radio" | "unsupported"; value: string; options: string[] };
-
-async function inspectFormFields(data: Uint8Array): Promise<FormFieldInfo[]> {
-  const { PDFDocument } = await import("pdf-lib");
-  const doc = await PDFDocument.load(data, { updateMetadata: false });
-  const form = doc.getForm();
-  return form.getFields().map((field) => {
-    const name = field.getName();
-    const kind = field.constructor.name;
-    if (kind === "PDFTextField") return { name, kind: "text" as const, value: (field as any).getText() ?? "", options: [] };
-    if (kind === "PDFCheckBox") return { name, kind: "checkbox" as const, value: (field as any).isChecked() ? "true" : "false", options: [] };
-    if (kind === "PDFDropdown" || kind === "PDFOptionList") return { name, kind: "dropdown" as const, value: ((field as any).getSelected?.() ?? [])[0] ?? "", options: (field as any).getOptions() ?? [] };
-    if (kind === "PDFRadioGroup") return { name, kind: "radio" as const, value: (field as any).getSelected?.() ?? "", options: (field as any).getOptions() ?? [] };
-    return { name, kind: "unsupported" as const, value: "", options: [] };
-  });
 }
 
 
@@ -125,7 +108,7 @@ function PdfWorkspace() {
   const [notice, setNotice] = useState<{error?:boolean;text:string}|null>(null);
   const [text, setText] = useState("");
   const [textOpen, setTextOpen] = useState(false);
-  const [formFields, setFormFields] = useState<FormFieldInfo[]>([]);
+  const [formFields, setFormFields] = useState<PdfFormField[]>([]);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!annotationDirty) return;
@@ -241,23 +224,14 @@ function PdfWorkspace() {
     setBusy(true);
     try {
       const imageFiles = Array.from(files);
-      const totalBytes = imageFiles.reduce((total, file) => total + file.size, 0);
-      if (totalBytes > 100 * 1024 * 1024) throw new Error("The selected images exceed the 100 MB workspace limit.");
-      const { PDFDocument } = await import("pdf-lib");
-      const doc = await PDFDocument.create();
-      doc.setTitle("Images converted by Mail-a-PDF");
-      for (const file of imageFiles) {
-        if (file.type !== "image/png" && file.type !== "image/jpeg") throw new Error(`Unsupported image: ${file.name}. Choose PNG or JPEG files.`);
-        const data = new Uint8Array(await file.arrayBuffer());
-        const image = file.type === "image/png" ? await doc.embedPng(data) : await doc.embedJpg(data);
-        const scale = Math.min(1, 1440 / Math.max(image.width, image.height));
-        const width = Math.max(1, image.width * scale);
-        const height = Math.max(1, image.height * scale);
-        const page = doc.addPage([width, height]);
-        page.drawImage(image, { x: 0, y: 0, width, height });
-      }
-      const output = await doc.save();
-      setBytes(output); setName("images-converted.pdf"); setPages(doc.getPageCount()); setPage(1);
+      const inputs = await Promise.all(imageFiles.map(async (file) => ({
+        name: file.name,
+        type: file.type,
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      })));
+      const output = await convertImagesToPdf(inputs);
+      const count = await pageCount(output);
+      setBytes(output); setName("images-converted.pdf"); setPages(count); setPage(1);
       setFormFields([]); setFormValues({}); setDirty(true); setText(""); setTextOpen(false);
       setNotice({ text: `Converted ${imageFiles.length} image(s) into a PDF. Download to save the new document.` });
     } catch (e) {
@@ -293,67 +267,39 @@ function PdfWorkspace() {
     } finally { setBusy(false); }
   }
   async function extractText() {
-    if(!bytes)return;setBusy(true);
-    try{const pdfjs=await import("pdfjs-dist");pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;const task=pdfjs.getDocument({data:new Uint8Array(bytes)}),doc=await task.promise,p=await doc.getPage(page),content=await p.getTextContent();const result=content.items.map(x=>"str"in x?x.str:"").join(" ").replace(/\s+/g," ").trim();setText(result||"No selectable text found. This page may be a scan and require OCR.");setTextOpen(true);await task.destroy();}
-    catch{setNotice({error:true,text:"Text extraction failed."});}finally{setBusy(false);}
+    if (!bytes) return;
+    setBusy(true);
+    try {
+      const result = await extractPageText(bytes, page - 1, workerUrl);
+      setText(result || "No selectable text found. This page may be a scan and require OCR.");
+      setTextOpen(true);
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Text extraction failed." });
+    } finally { setBusy(false); }
   }
+
   async function applyFormValues() {
     if (!bytes) return;
     setBusy(true);
     try {
-      const { PDFDocument } = await import("pdf-lib");
-      const doc = await PDFDocument.load(bytes);
-      const form = doc.getForm();
-      for (const field of formFields) {
-        if (field.kind === "unsupported") continue;
-        const value = formValues[field.name] ?? "";
-        if (field.kind === "text") form.getTextField(field.name).setText(value);
-        else if (field.kind === "checkbox") value === "true" ? form.getCheckBox(field.name).check() : form.getCheckBox(field.name).uncheck();
-        else if (field.kind === "dropdown" && value) {
-          const target = form.getField(field.name) as any;
-          target.select(value);
-        }
-        else if (field.kind === "radio" && value) form.getRadioGroup(field.name).select(value);
-      }
-      await apply(await doc.save(), "Form values applied to the PDF.");
+      await apply(await fillFormFields(bytes, formValues), "Form values applied to the PDF.");
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not apply these form values." });
     } finally { setBusy(false); }
   }
 
-
   async function runOcr() {
     if (!bytes) return;
-    setBusy(true); setNotice({ text: "Preparing page image for OCR…" });
-    let worker: { recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> } | undefined;
-    let loadingTask: { promise: Promise<any>; destroy: () => Promise<void> } | undefined;
+    setBusy(true);
+    setNotice({ text: "Preparing page image for OCR…" });
     try {
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-      loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
-      const doc = await loadingTask.promise;
-      const pdfPage = await doc.getPage(page);
-      const viewport = pdfPage.getViewport({ scale: 2 });
-      const image = document.createElement("canvas");
-      image.width = Math.ceil(viewport.width);
-      image.height = Math.ceil(viewport.height);
-      const context = image.getContext("2d");
-      if (!context) throw new Error("Could not prepare this page for OCR.");
-      await pdfPage.render({ canvas: image, viewport }).promise;
-      const tesseract = await import("tesseract.js");
-      worker = await tesseract.createWorker("eng");
-      setNotice({ text: "Reading text from page image…" });
-      const result = await worker.recognize(image);
-      setText(result.data.text.trim() || "OCR did not detect readable text on this page.");
+      const result = await ocrPageText(bytes, page - 1, { workerSrc: workerUrl, language: "eng", scale: 2 });
+      setText(result || "OCR did not detect readable text on this page.");
       setTextOpen(true);
       setNotice({ text: "OCR finished. Review the recognized text for errors before using it." });
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "OCR could not process this page." });
-    } finally {
-      if (worker) await worker.terminate();
-      if (loadingTask) await loadingTask.destroy();
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
 
   async function exportPdf() {
