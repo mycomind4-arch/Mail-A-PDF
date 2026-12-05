@@ -208,13 +208,8 @@ function PdfWorkspace() {
       const incoming = await Promise.all(Array.from(files).map(async (file) => new Uint8Array(await file.arrayBuffer())));
       const documents = bytes ? [bytes, ...incoming] : incoming;
       const output = await mergePdfs(documents);
-      const count = await pageCount(output);
-      setBytes(output); setPages(count); setPage(1); setDirty(true); setText(""); setTextOpen(false);
-      const detected = await inspectFormFields(output);
-      setFormFields(detected);
-      setFormValues(Object.fromEntries(detected.filter((field) => field.kind !== "unsupported").map((field) => [field.name, field.value])));
+      await apply(output, `Merged ${files.length} PDF file(s) in order.`, 1);
       setName("merged-document.pdf");
-      setNotice({ text: `Merged ${files.length} PDF file(s) in order.` });
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not merge those PDFs." });
     } finally {
