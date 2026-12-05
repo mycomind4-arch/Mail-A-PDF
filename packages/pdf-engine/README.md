@@ -20,6 +20,7 @@ const controller = await mountPdfViewer({
   viewerElement,
   bytes: pdfBytes,
   workerSrc: pdfWorkerUrl,
+  assetsBaseUrl: "/pdfjs/",
   onChange: () => markDocumentDirty(),
 });
 controller.setTool("highlight"); // select | highlight | text | ink | stamp
@@ -27,7 +28,7 @@ const updatedPdf = await controller.save();
 await controller.destroy();
 ```
 
-The adapter uses Mozilla PDF.js's viewer, native annotation editor, and find controller. The consuming application owns its toolbar, dialogs, layout, and save destination. The application supplies the PDF.js worker URL and imports `pdfjs-dist/web/pdf_viewer.css`. It must provide a scrollable container and a child element with the `pdfViewer` class. This keeps bundler-specific worker resolution and presentation CSS outside the engine package.
+The adapter uses Mozilla PDF.js's viewer, native annotation editor, and find controller. The consuming application owns its toolbar, dialogs, layout, and save destination. The application supplies the PDF.js worker URL and the runtime assets base URL, and imports `pdfjs-dist/web/pdf_viewer.css`. It must provide a scrollable container and a child element with the `pdfViewer` class. This keeps bundler-specific worker resolution and presentation CSS outside the engine package.
 
 ## Other document operations
 
