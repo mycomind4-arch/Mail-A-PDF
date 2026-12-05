@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdvancedPdfEditor } from "../components/AdvancedPdfEditor";
-import { extractPageText, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, ocrPageText, pageCount, type PdfFormField } from "@mailapdf/pdf-engine";
+import { extractPageText, fillFormFields, imagesToPdf as convertImagesToPdf, inspectFormFields, mergePdfs, ocrPageText, pageCount, rotatePages, type PdfFormField } from "@mailapdf/pdf-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImagePlus, ArrowDownToLine, ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, FileText, Files, RotateCcw, RotateCw, Scissors, Trash2, Upload, ZoomIn, ZoomOut, Copy, Check, AlertCircle, LoaderCircle, Highlighter } from "lucide-react";
@@ -128,14 +128,13 @@ function PdfWorkspace() {
       if (file.size > 100 * 1024 * 1024) throw new Error("Maximum file size is 100 MB.");
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Choose a PDF file.");
       const data = new Uint8Array(await file.arrayBuffer());
-      const { PDFDocument } = await import("pdf-lib");
-      const doc = await PDFDocument.load(data, { updateMetadata:false });
-      if (!doc.getPageCount()) throw new Error("This PDF has no pages.");
+      const count = await pageCount(data);
+      if (!count) throw new Error("This PDF has no pages.");
       const detected = await inspectFormFields(data);
       setFormFields(detected);
       setFormValues(Object.fromEntries(detected.filter(x => x.kind !== "unsupported").map(x => [x.name, x.value])));
-      setBytes(data); setName(file.name); setPages(doc.getPageCount()); setPage(1); setDirty(false); setText(""); setTextOpen(false);
-      setNotice({text:`Opened ${file.name} · ${doc.getPageCount()} pages`});
+      setBytes(data); setName(file.name); setPages(count); setPage(1); setDirty(false); setText(""); setTextOpen(false);
+      setNotice({text:`Opened ${file.name} · ${count} pages`});
     } catch(e) { setNotice({error:true,text:e instanceof Error?e.message:"Unable to open this PDF."}); }
     finally { setBusy(false); }
   }, []);
@@ -164,9 +163,7 @@ function PdfWorkspace() {
   },[bytes,page,zoom]);
 
   async function apply(next: Uint8Array, message: string, nextPage = page) {
-    const { PDFDocument } = await import("pdf-lib");
-    const doc = await PDFDocument.load(next, { updateMetadata: false });
-    const count = doc.getPageCount();
+    const count = await pageCount(next);
     const detected = await inspectFormFields(next);
     setFormFields(detected);
     setFormValues(Object.fromEntries(detected.filter((field) => field.kind !== "unsupported").map((field) => [field.name, field.value])));
@@ -178,11 +175,17 @@ function PdfWorkspace() {
     setTextOpen(false);
     setNotice({ text: message });
   }
-  async function rotate(direction:90|-90) {
-    if(!bytes)return;setBusy(true);
-    try{const {PDFDocument,degrees}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);const p=doc.getPage(page-1);p.setRotation(degrees((p.getRotation().angle+direction+360)%360));await apply(await doc.save(),"Page rotated.");}
-    catch{setNotice({error:true,text:"Could not rotate this page."});}finally{setBusy(false);}
+  async function rotate(direction: 90 | -90) {
+    if (!bytes) return;
+    setBusy(true);
+    try {
+      const next = await rotatePages(bytes, [page - 1], direction);
+      await apply(next, "Page rotated.");
+    } catch (e) {
+      setNotice({ error: true, text: e instanceof Error ? e.message : "Could not rotate this page." });
+    } finally { setBusy(false); }
   }
+
   async function removePage() {
     if (!bytes) return;
     if (pages <= 1) { setNotice({ error: true, text: "A PDF must contain at least one page." }); return; }
@@ -202,15 +205,16 @@ function PdfWorkspace() {
     if (!files?.length) return;
     setBusy(true);
     try {
-      const { PDFDocument } = await import("pdf-lib");
-      let output = bytes ?? await (await PDFDocument.create()).save();
-      for (const file of Array.from(files)) {
-        const incoming = new Uint8Array(await file.arrayBuffer());
-        const { insertPdf } = await import("@mailapdf/pdf-engine");
-        output = await insertPdf(output, incoming);
-      }
-      await apply(output, `Merged ${files.length} PDF file(s). Page order and supported form/bookmark structures retained where possible.`, 1);
+      const incoming = await Promise.all(Array.from(files).map(async (file) => new Uint8Array(await file.arrayBuffer())));
+      const documents = bytes ? [bytes, ...incoming] : incoming;
+      const output = await mergePdfs(documents);
+      const count = await pageCount(output);
+      setBytes(output); setPages(count); setPage(1); setDirty(true); setText(""); setTextOpen(false);
+      const detected = await inspectFormFields(output);
+      setFormFields(detected);
+      setFormValues(Object.fromEntries(detected.filter((field) => field.kind !== "unsupported").map((field) => [field.name, field.value])));
       setName("merged-document.pdf");
+      setNotice({ text: `Merged ${files.length} PDF file(s) in order.` });
     } catch (e) {
       setNotice({ error: true, text: e instanceof Error ? e.message : "Could not merge those PDFs." });
     } finally {
@@ -303,9 +307,9 @@ function PdfWorkspace() {
   }
 
   async function exportPdf() {
-    if(!bytes)return;setBusy(true);
-    try{const {PDFDocument}=await import("pdf-lib");const doc=await PDFDocument.load(bytes);savePdf(await doc.save(),name.toLowerCase().endsWith(".pdf")?name:`${name}.pdf`);setNotice({text:"Edited PDF downloaded. Keep your original until you verify the export."});}
-    catch{setNotice({error:true,text:"Could not export this PDF."});}finally{setBusy(false);}
+    if (!bytes) return;
+    savePdf(bytes, name.toLowerCase().endsWith(".pdf") ? name : `${name}.pdf`);
+    setNotice({ text: "PDF downloaded. Keep your original until you verify the exported copy." });
   }
 
   return <div className="pdf-app">
