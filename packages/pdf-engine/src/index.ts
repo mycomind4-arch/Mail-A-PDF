@@ -14,3 +14,7 @@ export {
   reorderPages,
   splitPages,
 } from "./pages";
+export { inspectFormFields, fillFormFields, type PdfFormField } from "./forms";
+export { imagesToPdf, type PdfImageInput, type ImagesToPdfOptions } from "./images";
+export { extractPageText } from "./text";
+export { ocrPageText, type OcrOptions } from "./ocr";
