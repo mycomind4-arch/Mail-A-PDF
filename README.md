@@ -41,8 +41,8 @@ npm run dev
 ## Verification
 
 ```bash
-npm run typecheck
 npm run build
+npm run typecheck
 ```
 
 ## Privacy and safety
