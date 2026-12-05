@@ -49,7 +49,7 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
     annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS,
     annotationEditorMode: pdfjs.AnnotationEditorType.NONE,
     enablePrintAutoRotate: true,
-    imageResourcesPath: options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\\/$/, "")}/images/` : undefined,
+    imageResourcesPath: options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\/$/, "")}/images/` : undefined,
   });
   linkService.setViewer(viewer);
 
@@ -92,7 +92,7 @@ export async function mountPdfViewer(options: PdfViewerMountOptions): Promise<Pd
 
   eventBus.on("updatefindmatchescount", ({ matchesCount }: { matchesCount: { current: number; total: number } }) => options.onSearchResults?.(matchesCount));
 
-  const assets = options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\\/$/, "")}/` : undefined;
+  const assets = options.assetsBaseUrl ? `${options.assetsBaseUrl.replace(/\/$/, "")}/` : undefined;
   const task = pdfjs.getDocument({
     data: new Uint8Array(options.bytes),
     enableXfa: true,
