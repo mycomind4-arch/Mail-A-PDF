@@ -14,3 +14,4 @@ export {
   reorderPages,
   splitPages,
 } from "./pages";
+\nexport { mountPdfViewer, type PdfAnnotationTool, type PdfViewerController, type PdfViewerMountOptions } from "./viewer";\n
