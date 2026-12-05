@@ -6,12 +6,24 @@
   "license": "MIT",
   "description": "Framework-independent browser-first PDF document operations.",
   "exports": {
-    ".": "./src/index.ts",
-    "./pages": "./src/pages.ts",
-    "./viewer": "./src/viewer.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./viewer": {
+      "types": "./dist/viewer.d.ts",
+      "import": "./dist/viewer.js"
+    }
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
   }
 }
