@@ -10,7 +10,7 @@ export async function extractPageText(bytes: Uint8Array, pageIndex: number, opti
     if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= document.numPages) throw new RangeError("Page index is outside this PDF.");
     const page = await document.getPage(pageIndex + 1);
     const content = await page.getTextContent();
-    return content.items.map((item) => "str" in item ? item.str : "").join(" ").replace(/\\s+/g, " ").trim();
+    return content.items.map((item) => "str" in item ? item.str : "").join(" ").replace(/\s+/g, " ").trim();
   } finally {
     await task.destroy();
   }
