@@ -12,7 +12,9 @@ const tools: { id: PdfAnnotationTool; label: string; icon: typeof Highlighter }[
 export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
  const container=useRef<HTMLDivElement>(null), viewer=useRef<HTMLDivElement>(null);
  const controller=useRef<PdfViewerController|null>(null);
- const [activeTool,setActiveTool]=useState<PdfAnnotationTool>("select");\n const [query,setQuery]=useState("");\n const [searchCount,setSearchCount]=useState<{current:number;total:number}|null>(null);
+ const [activeTool,setActiveTool]=useState<PdfAnnotationTool>("select");
+ const [query,setQuery]=useState("");
+ const [searchCount,setSearchCount]=useState<{current:number;total:number}|null>(null);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[changed,setChanged]=useState(false),[error,setError]=useState("");
  useEffect(()=>{
   let cancelled=false; setLoading(true); setError("");
@@ -35,7 +37,8 @@ export function AdvancedPdfEditor({bytes,name,onSave}:Props) {
  return <section className="advanced-pdf-editor">
   <div className="advanced-pdf-toolbar">
    <div className="advanced-pdf-tools">{tools.map(({id,label,icon:Icon})=><button key={id} type="button" className={activeTool===id?"active":""} onClick={()=>{setActiveTool(id);controller.current?.setTool(id);}} title={label}><Icon size={15}/><span>{label}</span></button>)}</div>
-   <div className="advanced-pdf-search"><input aria-label="Search PDF text" placeholder="Find in document" value={query} onChange={e=>{setQuery(e.target.value);if(!e.target.value)setSearchCount(null);}} onKeyDown={e=>{if(e.key==="Enter")controller.current?.find(query);}}/><button type="button" onClick={()=>controller.current?.find(query)} disabled={!query.trim()} title="Find"><Search size={14}/></button><button type="button" onClick={()=>controller.current?.findNext(true)} disabled={!query.trim()} title="Previous match"><ChevronLeft size={14}/></button><button type="button" onClick={()=>controller.current?.findNext(false)} disabled={!query.trim()} title="Next match"><ChevronRight size={14}/></button><small>{searchCount?`${searchCount.current} / ${searchCount.total}`:""}</small></div>\n   <div className="advanced-pdf-actions"><button type="button" onClick={()=>controller.current?.undo()} disabled={!changed} title="Undo"><Undo2 size={15}/></button><button type="button" onClick={()=>controller.current?.redo()} disabled={!changed} title="Redo"><Redo2 size={15}/></button><button type="button" className="save" onClick={()=>void saveAnnotations()} disabled={loading||saving||!changed}><Save size={14}/>{saving?"Saving…":"Save annotations"}</button></div>
+   <div className="advanced-pdf-search"><input aria-label="Search PDF text" placeholder="Find in document" value={query} onChange={e=>{setQuery(e.target.value);if(!e.target.value)setSearchCount(null);}} onKeyDown={e=>{if(e.key==="Enter")controller.current?.find(query);}}/><button type="button" onClick={()=>controller.current?.find(query)} disabled={!query.trim()} title="Find"><Search size={14}/></button><button type="button" onClick={()=>controller.current?.findNext(true)} disabled={!query.trim()} title="Previous match"><ChevronLeft size={14}/></button><button type="button" onClick={()=>controller.current?.findNext(false)} disabled={!query.trim()} title="Next match"><ChevronRight size={14}/></button><small>{searchCount?`${searchCount.current} / ${searchCount.total}`:""}</small></div>
+   <div className="advanced-pdf-actions"><button type="button" onClick={()=>controller.current?.undo()} disabled={!changed} title="Undo"><Undo2 size={15}/></button><button type="button" onClick={()=>controller.current?.redo()} disabled={!changed} title="Redo"><Redo2 size={15}/></button><button type="button" className="save" onClick={()=>void saveAnnotations()} disabled={loading||saving||!changed}><Save size={14}/>{saving?"Saving…":"Save annotations"}</button></div>
   </div>
   {loading&&<div className="advanced-pdf-loading"><LoaderCircle size={18}/> Loading full PDF editor…</div>}
   {error&&<div className="advanced-pdf-error">{error}</div>}
